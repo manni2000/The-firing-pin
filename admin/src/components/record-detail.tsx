@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { X, RotateCcw, Mail, Download } from "lucide-react";
-import { request, API } from "@/lib/api";
+import { request, API, money } from "@/lib/api";
 import { useModalFocus } from '@/lib/use-modal-focus';
 export function RecordDetail({
   resource,
@@ -79,9 +79,30 @@ export function RecordDetail({
             <X size={16} />
           </button>
         </div>
+        {resource === 'customers' && (
+          <section className="customer-booking-history" aria-label="Customer booking summary">
+            <h3>Booking history</h3>
+            <p>Guns, quantities and final amounts saved with each reservation.</p>
+            {!record.bookings?.length && <p>No bookings yet. This customer has signed up but has no saved reservation.</p>}
+            {record.bookings?.map((booking: any) => (
+              <article className="customer-booking-card" key={booking._id}>
+                <div className="panel-title"><strong>{booking.bookingNumber}</strong><span className="badge">{booking.bookingStatus.replaceAll('_', ' ')}</span></div>
+                <p>{booking.date} · {booking.participantCount} participants · Payment: {booking.paymentStatus.replaceAll('_', ' ')}</p>
+                <ul>{booking.activities.map((item: any, index: number) => <li key={index}>{item.name} × {item.quantity} <span>{money(item.price)} each</span></li>)}</ul>
+                <dl className="booking-price-breakdown">
+                  <div><dt>Subtotal</dt><dd>{money(booking.subtotal)}</dd></div>
+                  <div><dt>Discount</dt><dd>−{money(booking.discount ?? 0)}</dd></div>
+                  <div><dt>Tax</dt><dd>{money(booking.tax)}</dd></div>
+                  <div><dt>Service charge</dt><dd>{money(booking.serviceCharge ?? 0)}</dd></div>
+                  <div><dt>Final amount</dt><dd><strong>{money(booking.totalAmount)}</strong></dd></div>
+                </dl>
+              </article>
+            ))}
+          </section>
+        )}
         <div className="record-fields">
           {Object.entries(record)
-            .filter(([k]) => !["__v"].includes(k))
+            .filter(([k]) => !["__v", "bookings"].includes(k) && !(resource === 'customers' && ['activities', 'participantCount', 'totalAmount', 'bookingStatus', 'paymentStatus'].includes(k)))
             .map(([k, v]) => (
               <div key={k}>
                 <span>{k.replace(/([A-Z])/g, " $1")}</span>

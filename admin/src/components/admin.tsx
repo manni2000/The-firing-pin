@@ -78,12 +78,15 @@ function AdminShell() {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => request("/auth/me") });
   const user = session ?? me.data?.data;
   const client = useQueryClient();
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (signingIn) return;
     setError("");
+    setSigningIn(true);
     try {
       const { data } = await request("/auth/login", {
         method: "POST",
@@ -95,6 +98,8 @@ function AdminShell() {
       client.invalidateQueries();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setSigningIn(false);
     }
   }
   if (me.isLoading)
@@ -108,7 +113,7 @@ function AdminShell() {
           </div>
           <span className="eyebrow">ARENA MANAGEMENT</span>
           <h1>Welcome to the Admin Panel</h1>
-          <p>Sign in with your authorized staff account.</p>
+          <p>Manage your arena, customers and bookings in one place.</p>
           <label>
             Email
             <input required name="email" type="email" autoComplete="username" defaultValue="thefiringpin2026@gmail.com" />
@@ -137,9 +142,9 @@ function AdminShell() {
               {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
-          {error && <p className="error">{error}</p>}
-          <button className="gold" type="submit">
-            Sign in securely <ArrowUpRight size={16} />
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="gold" type="submit" disabled={signingIn}>
+            {signingIn ? 'Signing in…' : 'Sign in securely'} <ArrowUpRight size={16} />
           </button>
           <small>
             Sign in with the configured arena administrator account.
@@ -306,6 +311,14 @@ function Dashboard() {
             </div>
           )}
         </div>
+      </div>
+      <div className="chart-panel">
+        <div className="panel-title">
+          <h2>Latest signups</h2>
+          <Link href="/customers">View customers <ArrowUpRight size={14} /></Link>
+        </div>
+        <p className="summary-caption">Selected guns, participants and final amount from each customer’s latest booking. Open Customers to view full history.</p>
+        {d?.recentCustomers?.length ? <DataTable data={d.recentCustomers} resource="customers" /> : <div className="empty"><Users /><p>{q.isLoading ? 'Loading customers…' : 'No customer signups yet.'}</p></div>}
       </div>
       <div className="chart-panel">
         <div className="panel-title">
@@ -554,6 +567,7 @@ function DataTable({
       ? [
           "bookingNumber",
           "guestDetails",
+          "activities",
           "date",
           "participantCount",
           "totalAmount",
@@ -564,7 +578,7 @@ function DataTable({
       : resource === "activities"
         ? ["name", "basePrice", "durationMinutes", "shotCount", "isActive"]
         : resource === "customers"
-          ? ["fullName", "email", "phone", "isActive"]
+          ? ["fullName", "email", "phone", "bookingCount", "activities", "participantCount", "totalAmount", "bookingStatus", "paymentStatus", "isActive"]
           : resource === "payments"
             ? ["providerOrderId", "amount", "provider", "status"]
             : resource === "refunds"
@@ -582,12 +596,16 @@ function DataTable({
                   .slice(0, 6);
   const columns: ColumnDef<any>[] = keys.map((key) => ({
     accessorKey: key,
-    header: key
+    header: ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
       .replace(/([A-Z])/g, " $1")
       .replace(/^./, (c) => c.toUpperCase()),
     cell: (info) => {
       const v = info.getValue();
+      if (resource === 'customers' && info.row.original.bookingStatus === 'no_booking' && ['participantCount', 'totalAmount'].includes(key)) return '—';
       if (v == null) return "—";
+      if (key === 'activities') return (v as any[]).length
+        ? <span className="selected-guns">{(v as any[]).map((item, index) => <span key={index}>{item.name} × {item.quantity}</span>)}</span>
+        : 'No guns selected';
       if (key === "guestDetails")
         return (
           <span>

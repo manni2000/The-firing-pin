@@ -13,6 +13,7 @@ import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { env } from "./config.js";
 import { allowedOrigins } from "./cors.js";
+import { withCustomerSummaries } from "./services/customer-summary.js";
 import { auth, optionalAuth, requireAuth, roles } from "./auth.js";
 import {
   Activity,
@@ -466,7 +467,9 @@ admin.get("/dashboard", async (_req, res) => {
       .populate("slotId")
       .limit(6),
   ]);
-  res.json({ data: { bookings, customers, revenue, upcoming } });
+  const recentCustomers = await withCustomerSummaries(await User.find({ role: 'customer' })
+    .select('fullName email phone isActive createdAt').sort({ createdAt: -1 }).limit(6).lean());
+  res.json({ data: { bookings, customers, revenue, upcoming, recentCustomers } });
 });
 const resources: Record<string, mongoose.Model<any>> = {
   activities: Activity,
@@ -569,14 +572,15 @@ admin.get("/:resource", async (req, res) => {
     };
     if (searchFields[String(req.params.resource)]) filter.$or = searchFields[String(req.params.resource)].map(field => ({ [field]: match }));
   }
-  res.json({
-    data: await model
+  const records = await model
       .find(filter)
       .populate(req.params.resource === 'refunds' ? { path: 'paymentId', select: 'provider providerPaymentId amount' } : [])
       .select('-image -imageAlt -images -guestCheckout')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
-      .limit(limit),
+      .limit(limit).lean();
+  res.json({
+    data: req.params.resource === 'customers' ? await withCustomerSummaries(records) : records,
     meta: { page, limit, total: await model.countDocuments(filter) },
   });
 });
