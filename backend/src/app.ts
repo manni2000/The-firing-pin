@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
+import { createRequire } from "node:module";
+import type { default as Helmet } from "helmet";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import pino from "pino";
@@ -52,6 +53,8 @@ import {
   reconcileRefund,
   resend,
 } from "./services/management.js";
+// Helmet's CommonJS declarations expose a default export under NodeNext.
+const helmet = createRequire(import.meta.url)("helmet") as typeof Helmet;
 export const logger = pino({
   redact: [
     "password",
