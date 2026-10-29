@@ -1,7 +1,7 @@
 import express from "express";
 import type { RequestHandler } from "express";
 import cors from "cors";
-import { createRequire } from "node:module";
+import helmetMiddleware from "helmet";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import pino from "pino";
@@ -54,8 +54,8 @@ import {
   reconcileRefund,
   resend,
 } from "./services/management.js";
-// Load the callable CommonJS export without relying on default-export type interop.
-const helmet = createRequire(import.meta.url)("helmet") as () => RequestHandler;
+// Keep the import visible to Vercel's dependency tracer while handling NodeNext's types.
+const helmet = helmetMiddleware as unknown as () => RequestHandler;
 export const logger = pino({
   redact: [
     "password",

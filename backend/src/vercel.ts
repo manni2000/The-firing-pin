@@ -28,9 +28,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   // Keep liveness independent of database availability and API configuration.
+  let stage: "configuration" | "application" | "database" = "configuration";
   try {
-    const { app } = await import("./app.js");
     const { env } = await import("./config.js");
+    stage = "application";
+    const { app } = await import("./app.js");
+    stage = "database";
     if (mongoose.connection.readyState !== 1) {
       connection ??= mongoose.connect(env.MONGODB_URI, {
         serverSelectionTimeoutMS: 10000,
@@ -41,11 +44,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   } catch (error) {
     connection = undefined;
     // Detailed startup failures are available in Vercel runtime logs only.
-    console.error("Backend initialization failed", error);
+    console.error("Backend initialization failed", { stage, error });
     res.statusCode = 503;
     res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Retry-After", "30");
     res.end(JSON.stringify({ error: {
-      code: "SERVICE_UNAVAILABLE",
+      code: stage === "configuration" ? "CONFIGURATION_ERROR"
+        : stage === "application" ? "APPLICATION_STARTUP_ERROR" : "DATABASE_UNAVAILABLE",
       message: "The service is temporarily unavailable. Please try again shortly.",
     } }));
     return;
