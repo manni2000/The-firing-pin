@@ -1,9 +1,24 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import mongoose from "mongoose";
+import { allowedOrigins } from "./cors.js";
 
 let connection: Promise<typeof mongoose> | undefined;
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Expose-Headers", "Retry-After, RateLimit, RateLimit-Policy");
+  }
+  if (req.method === "OPTIONS") {
+    res.statusCode = origin && !allowedOrigins.includes(origin) ? 403 : 204;
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.end();
+    return;
+  }
   const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
   if ((req.method === "GET" || req.method === "HEAD") && pathname === "/") {
     res.statusCode = 200;
@@ -13,26 +28,26 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   // Keep liveness independent of database availability and API configuration.
-  const { app, logger } = await import("./app.js");
-  const { env } = await import("./config.js");
   try {
+    const { app } = await import("./app.js");
+    const { env } = await import("./config.js");
     if (mongoose.connection.readyState !== 1) {
       connection ??= mongoose.connect(env.MONGODB_URI, {
         serverSelectionTimeoutMS: 10000,
       });
       await connection;
     }
+    app(req, res);
   } catch (error) {
     connection = undefined;
-    logger.error({ err: error }, "Cannot connect to MongoDB");
+    // Detailed startup failures are available in Vercel runtime logs only.
+    console.error("Backend initialization failed", error);
     res.statusCode = 503;
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({ error: {
-      code: "DATABASE_UNAVAILABLE",
+      code: "SERVICE_UNAVAILABLE",
       message: "The service is temporarily unavailable. Please try again shortly.",
     } }));
     return;
   }
-
-  app(req, res);
 }
