@@ -45,6 +45,22 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     connection = undefined;
     // Detailed startup failures are available in Vercel runtime logs only.
     console.error("Backend initialization failed", { stage, error });
+    if (error instanceof mongoose.Error.MongooseServerSelectionError) {
+      const { reason } = error as unknown as { reason?: { servers?: Map<string, {
+        type?: string;
+        error?: { name?: string; code?: string | number; cause?: { code?: string | number } };
+      }> } };
+      // Flatten the map so Vercel logs show each underlying network/TLS failure.
+      console.error("MongoDB server diagnostics", JSON.stringify(
+        [...(reason?.servers?.entries() ?? [])].map(([server, details]) => ({
+          server,
+          type: details.type,
+          error: details.error?.name,
+          code: details.error?.code,
+          causeCode: details.error?.cause?.code,
+        })),
+      ));
+    }
     res.statusCode = 503;
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Cache-Control", "no-store");
