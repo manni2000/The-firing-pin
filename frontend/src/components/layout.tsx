@@ -37,7 +37,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
-  const [paymentNoticeOpen, setPaymentNoticeOpen] = useState(true);
+  const [paymentNoticeOpen, setPaymentNoticeOpen] = useState(false);
+  useEffect(() => {
+    const key = "tfp-payment-notice-seen";
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "true");
+      setPaymentNoticeOpen(true);
+    } catch {
+      // Keep the notice usable when browser storage is unavailable.
+      setPaymentNoticeOpen(true);
+    }
+  }, []);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     function closeOutsideAccount(event: PointerEvent) {
