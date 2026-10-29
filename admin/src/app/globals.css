@@ -487,6 +487,34 @@ tr:hover td {
   font-size: 9px;
   display: block;
 }
+.login-password-field {
+  position: relative;
+  margin: 8px 0 20px;
+}
+.login-card label[for="admin-password"] { margin-bottom: 0; }
+.login-password-field input {
+  margin-top: 0;
+  padding-right: 48px;
+}
+.login-card .password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.login-card .password-toggle:hover {
+  color: var(--gold);
+}
 .error {
   color: #f3a3a3 !important;
 }

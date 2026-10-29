@@ -42,6 +42,8 @@ import {
   ShieldCheck,
   X,
   Menu,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { request, money } from "@/lib/api";
 import { Fields } from "./fields";
@@ -75,6 +77,7 @@ function AdminShell() {
   const [session, setSession] = useState<any>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => request("/auth/me") });
   const user = session ?? me.data?.data;
   const client = useQueryClient();
@@ -104,23 +107,36 @@ function AdminShell() {
             <Image className="brand-logo-image" src="/images/the-firing-pin-emblem.png" alt="The Firing Pin" width={104} height={78} priority />
           </div>
           <span className="eyebrow">ARENA MANAGEMENT</span>
-          <h1>Welcome to the control room.</h1>
+          <h1>Welcome to the Admin Panel</h1>
           <p>Sign in with your authorized staff account.</p>
           <label>
             Email
             <input required name="email" type="email" autoComplete="username" defaultValue="thefiringpin2026@gmail.com" />
           </label>
-          <label>
+          <label htmlFor="admin-password">
             Password
+          </label>
+          <div className="login-password-field">
             <input
+              id="admin-password"
               required
               name="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               maxLength={100}
               autoComplete="current-password"
               defaultValue="sURA2001$"
             />
-          </label>
+            <button
+              type="button"
+              className="password-toggle"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              aria-controls="admin-password"
+              onClick={() => setShowPassword(value => !value)}
+            >
+              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          </div>
           {error && <p className="error">{error}</p>}
           <button className="gold" type="submit">
             Sign in securely <ArrowUpRight size={16} />
