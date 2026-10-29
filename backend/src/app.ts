@@ -12,6 +12,7 @@ import QRCode from "qrcode";
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { env } from "./config.js";
+import { allowedOrigins } from "./cors.js";
 import { auth, optionalAuth, requireAuth, roles } from "./auth.js";
 import {
   Activity,
@@ -69,8 +70,11 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(
   helmet(),
-  cors({ origin: [env.FRONTEND_URL, env.ADMIN_URL], credentials: true,exposedHeaders:['Retry-After','RateLimit','RateLimit-Policy'] }),
+  cors({ origin: allowedOrigins, credentials: true,exposedHeaders:['Retry-After','RateLimit','RateLimit-Policy'] }),
 );
+app.get("/", (_req, res) => {
+  res.type("text/plain").send("Backend is running");
+});
 app.use(
   rateLimit({
     windowMs: 60000,
@@ -122,7 +126,7 @@ app.use(express.json({ limit: "128kb" }), cookieParser());
 app.use((req, _res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const origin = req.get("origin");
-    if (origin && ![env.FRONTEND_URL, env.ADMIN_URL].includes(origin))
+    if (origin && !allowedOrigins.includes(origin))
       return next(new ApiError(403, "Request origin is not allowed"));
     if (!req.is("application/json"))
       return next(new ApiError(415, "Use application/json"));

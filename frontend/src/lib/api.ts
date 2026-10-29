@@ -1,4 +1,5 @@
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
+import { API_URL } from "./api-url";
+export const API = API_URL;
 export class ApiError extends Error {
   constructor(
     public status: number,

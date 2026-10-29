@@ -11,6 +11,7 @@ export const env = z
     JWT_REFRESH_SECRET: z.string().min(32),
     FRONTEND_URL: z.url(),
     ADMIN_URL: z.url(),
+    CORS_ORIGINS: z.string().default(""),
     PAYMENT_PROVIDER: z
       .enum(["disabled", "demo", "razorpay"])
       .default("disabled"),

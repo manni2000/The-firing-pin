@@ -17,7 +17,7 @@ declare global {
 const cookie = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  sameSite: env.NODE_ENV === "production" ? "none" as const : "lax" as const,
   path: "/api/v1/auth",
 };
 async function issue(res: any, u: any, rememberMe = true) {

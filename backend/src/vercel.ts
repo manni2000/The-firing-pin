@@ -1,11 +1,20 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import mongoose from "mongoose";
-import { app, logger } from "./app.js";
-import { env } from "./config.js";
 
 let connection: Promise<typeof mongoose> | undefined;
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.end(req.method === "HEAD" ? undefined : "Backend is running");
+    return;
+  }
+
+  // Keep liveness independent of database availability and API configuration.
+  const { app, logger } = await import("./app.js");
+  const { env } = await import("./config.js");
   try {
     if (mongoose.connection.readyState !== 1) {
       connection ??= mongoose.connect(env.MONGODB_URI, {
