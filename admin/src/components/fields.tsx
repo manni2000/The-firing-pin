@@ -1,0 +1,89 @@
+"use client";
+const label = (key: string) =>
+  key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
+export function Fields({
+  value,
+  onChange,
+  resource,
+}: {
+  value: string;
+  onChange: (s: string) => void;
+  resource?: string;
+}) {
+  const data = JSON.parse(value);
+  const change = (key: string, v: unknown) =>
+    onChange(JSON.stringify({ ...data, [key]: v }, null, 2));
+  return (
+    <div className="edit-fields">
+      {Object.entries(data).map(([key, v]) =>
+        key === 'closedWeekdays' ? (
+          <fieldset className="weekday-field" key={key}><legend>Closed weekdays</legend><div>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => <label className="toggle-field" key={day}><input type="checkbox" checked={(v as number[]).includes(index)} onChange={e => change(key, e.target.checked ? [...v as number[], index].sort() : (v as number[]).filter(value => value !== index))} />{day}</label>)}</div></fieldset>
+        ) : key === 'kind' || key === 'timezone' ? (
+          <label key={key}>{label(key)}
+            <select value={String(v)} onChange={e => change(key, e.target.value)} disabled={resource === 'legal' || key === 'timezone'}>
+              {(key === 'timezone' ? ['Asia/Kolkata'] : resource === 'legal' ? ['legal'] : ['page', 'faq']).map(option => <option key={option} value={option}>{option === 'faq' ? 'FAQ' : option}</option>)}
+            </select>
+          </label>
+        ) : typeof v === "boolean" ? (
+          <label key={key} className="toggle-field">
+            <input
+              type="checkbox"
+              checked={v}
+              onChange={(e) => change(key, e.target.checked)}
+            />
+            {label(key)}
+          </label>
+        ) : Array.isArray(v) ? (
+          <label key={key}>
+            {label(key)}{" "}
+            <small>
+              (
+              {["closedWeekdays"].includes(key)
+                ? "weekday numbers 0–6, comma separated"
+                : "one entry per line"}
+              )
+            </small>
+            <textarea
+              value={v.join(key === "closedWeekdays" ? ", " : "\n")}
+              onChange={(e) =>
+                change(
+                  key,
+                  e.target.value
+                    .split(key === "closedWeekdays" ? "," : "\n")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((s) => (key === "closedWeekdays" ? Number(s) : s)),
+                )
+              }
+            />
+          </label>
+        ) : typeof v === "string" &&
+          (["body", "description", "instructions"].includes(key) || v.length > 150) ? (
+          <label key={key}>
+            {label(key)}
+            <textarea required={key === 'body'} maxLength={key === 'body' ? 30000 : key === 'description' ? 1000 : undefined} value={v} onChange={(e) => change(key, e.target.value)} />
+          </label>
+        ) : (
+          <label key={key}>
+            {label(key)}
+            <input
+              type={['weekendPrice', 'shotCount'].includes(key) || typeof v === 'number' ? 'number' : key === 'email' ? 'email' : key === 'effectiveDate' ? 'date' : key === 'mapUrl' ? 'url' : key === 'phone' || key === 'contact' ? 'tel' : 'text'}
+              required={['name', 'slug', 'fullName', 'title', 'body', 'basePrice', 'email', 'phone'].includes(key) && !(resource === 'settings' && key === 'email')}
+              min={typeof v === 'number' || ['weekendPrice', 'shotCount'].includes(key) ? (['basePrice', 'weekendPrice', 'shotCount', 'durationMinutes', 'capacity', 'equipmentCapacity', 'maxParticipants', 'horizon', 'holdMinutes'].includes(key) ? 1 : 0) : undefined}
+              step={key === "taxRate" ? "0.01" : 1}
+              value={String(v ?? "")}
+              onChange={(e) =>
+                change(
+                  key,
+                  typeof v === "number" || ['weekendPrice', 'shotCount'].includes(key)
+                    ? (e.target.value === '' ? '' : Number(e.target.value))
+                    : e.target.value,
+                )
+              }
+            />
+          </label>
+        ),
+      )}
+    </div>
+  );
+}

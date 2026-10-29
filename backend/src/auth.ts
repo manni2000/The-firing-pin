@@ -1,0 +1,213 @@
+import nodemailer from "nodemailer";
+import { Router, type RequestHandler } from "express";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { rateLimit } from "express-rate-limit";
+import { User } from "./models.js";
+import { env } from "./config.js";
+import { ApiError, hash, token } from "./services/core.js";
+declare global {
+  namespace Express {
+    interface Request {
+      user?: { id: string; role: string };
+    }
+  }
+}
+const cookie = {
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/api/v1/auth",
+};
+async function issue(res: any, u: any, rememberMe = true) {
+  const refresh = token();
+  u.set("refreshHash", hash(refresh));
+  await u.save();
+  const access = jwt.sign({ role: u.get("role") }, env.JWT_ACCESS_SECRET, {
+    subject: u.id,
+    expiresIn: "15m",
+    issuer: "thefiringpin",
+  });
+  res.cookie("access", access, {
+    ...cookie,
+    path: "/api",
+    ...(rememberMe ? { maxAge: 15 * 60000 } : {}),
+  });
+  res.cookie(
+    "refresh",
+    jwt.sign({ nonce: refresh, rememberMe }, env.JWT_REFRESH_SECRET, {
+      subject: u.id,
+      expiresIn: rememberMe ? "30d" : "1d",
+      issuer: "thefiringpin",
+    }),
+    { ...cookie, ...(rememberMe ? { maxAge: 30 * 86400000 } : {}) },
+  );
+  res.json({
+    data: {
+      id: u.id,
+      fullName: u.get("fullName"),
+      email: u.get("email"),
+      role: u.get("role"),
+    },
+  });
+}
+export const optionalAuth: RequestHandler = async (req, _res, next) => {
+  try {
+    if (req.cookies.access) {
+      const claims = jwt.verify(req.cookies.access, env.JWT_ACCESS_SECRET, {
+        issuer: "thefiringpin",
+      }) as jwt.JwtPayload;
+      const u = await User.findOne({ _id: claims.sub, isActive: true });
+      if (u) req.user = { id: u.id, role: u.get("role") };
+    }
+    next();
+  } catch {
+    next();
+  }
+};
+export const requireAuth: RequestHandler = (req, _res, next) =>
+  req.user ? next() : next(new ApiError(401, "Please sign in"));
+export const roles =
+  (...allowed: string[]): RequestHandler =>
+  (req, _res, next) =>
+    req.user && allowed.includes(req.user.role)
+      ? next()
+      : next(new ApiError(403, "You do not have permission"));
+export const auth = Router();
+const credentialLimit = rateLimit({
+  windowMs: 15 * 60000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  identifier:'credential-attempt',
+  message:{error:{code:'CREDENTIAL_RATE_LIMIT',message:'Too many sign-in attempts. Please wait before trying again.'}},
+});
+auth.use((req, res, next) =>
+  [
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(req.path.toLowerCase().replace(/\/+$/,''))
+    ? credentialLimit(req, res, next)
+    : next(),
+);
+auth.use('/refresh',rateLimit({identifier:'session-refresh',windowMs:15*60000,limit:120,standardHeaders:'draft-8',legacyHeaders:false,message:{error:{code:'SESSION_RATE_LIMIT',message:'Too many session refreshes. Please wait before trying again.'}}}));
+const credentials = z.object({
+  email: z.email().transform((s) => s.toLowerCase()),
+  password: z.string().min(12).max(100),
+  rememberMe: z.boolean().default(true),
+});
+auth.post("/register", async (req, res) => {
+  const input = credentials
+    .extend({ fullName: z.string().trim().min(2).max(100) })
+    .parse(req.body);
+  if (await User.exists({ email: input.email }))
+    throw new ApiError(409, "An account with that email already exists");
+  const u = await User.create({
+    fullName: input.fullName,
+    email: input.email,
+    passwordHash: await bcrypt.hash(input.password, 12),
+  });
+  await issue(res, u, input.rememberMe);
+});
+auth.post("/login", async (req, res) => {
+  const v = credentials.extend({ password: z.string().min(1).max(100) }).parse(req.body);
+  const u = await User.findOne({ email: v.email, isActive: true }).select(
+    "+passwordHash",
+  );
+  if (!u || !(await bcrypt.compare(v.password, u.get("passwordHash"))))
+    throw new ApiError(401, "Email or password is incorrect");
+  await issue(res, u, v.rememberMe);
+});
+async function refreshUser(refreshCookie: string | undefined) {
+  if (!refreshCookie) return null;
+  let c: jwt.JwtPayload;
+  try {
+    c = jwt.verify(refreshCookie, env.JWT_REFRESH_SECRET, {
+      issuer: "thefiringpin",
+    }) as jwt.JwtPayload;
+  } catch {
+    return null;
+  }
+  const u = await User.findOneAndUpdate(
+    { _id: c.sub, isActive: true, refreshHash: hash(c.nonce) },
+    { $unset: { refreshHash: 1 } },
+    { new: true },
+  );
+  return u ? { user: u, rememberMe: c.rememberMe !== false } : null;
+}
+auth.post("/refresh", async (req, res) => {
+  const session = await refreshUser(req.cookies.refresh);
+  if (!session) throw new ApiError(401, "Session expired");
+  await issue(res, session.user, session.rememberMe);
+});
+
+// A public session probe treats signed-out visitors as a normal state.
+auth.get("/session", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.user) {
+    const user = await User.findById(req.user.id);
+    return res.json({ data: user });
+  }
+  const session = await refreshUser(req.cookies.refresh);
+  if (session) return issue(res, session.user, session.rememberMe);
+  res.clearCookie("access", { ...cookie, path: "/api" })
+    .clearCookie("refresh", cookie)
+    .json({ data: null });
+});
+auth.post("/logout", async (req, res) => {
+  let refreshClaims: jwt.JwtPayload | undefined;
+  if (req.cookies.refresh) {
+    try {
+      refreshClaims = jwt.verify(req.cookies.refresh, env.JWT_REFRESH_SECRET, {
+        issuer: "thefiringpin",
+      }) as jwt.JwtPayload;
+    } catch {
+      /* Invalid refresh cookies are still cleared below. */
+    }
+  }
+  if (refreshClaims)
+    await User.updateOne(
+      { _id: refreshClaims.sub, refreshHash: hash(refreshClaims.nonce) },
+      { $unset: { refreshHash: 1 } },
+    );
+  res
+    .clearCookie("access", { ...cookie, path: "/api" })
+    .clearCookie("refresh", cookie)
+    .json({ data: { success: true } });
+});
+auth.get("/me", requireAuth, async (req, res) => {
+  const u = await User.findById(req.user!.id);
+  res.json({ data: u });
+});
+
+auth.post("/forgot-password", async (req, res) => {
+  const { email } = z.object({ email: z.email() }).parse(req.body);
+  const u = await User.findOne({ email: email.toLowerCase() });
+  if (u && env.SMTP_HOST) {
+    const raw = token();
+    u.set({ resetHash: hash(raw), resetExpires: new Date(Date.now() + 30 * 60000) });
+    await u.save();
+    const transport = nodemailer.createTransport({
+      host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_PORT === 465,
+      auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
+    });
+    await transport.sendMail({
+      from: env.EMAIL_FROM, to: email, subject: "Reset your password",
+      text: `Reset your password within 30 minutes: ${env.FRONTEND_URL}/reset-password?token=${raw}`,
+    });
+  }
+  res.json({ data: { message: "If the account exists, a reset link will be sent." } });
+});
+auth.post("/reset-password", async (req, res) => {
+  const v = z.object({ token: z.string().length(64), password: z.string().min(12).max(100) }).parse(req.body);
+  const u = await User.findOneAndUpdate(
+    { resetHash: hash(v.token), resetExpires: { $gt: new Date() } },
+    { $set: { passwordHash: await bcrypt.hash(v.password, 12) }, $unset: { resetHash: 1, resetExpires: 1, refreshHash: 1 } },
+    { new: true },
+  );
+  if (!u) throw new ApiError(400, "Reset link is invalid or expired");
+  res.json({ data: { success: true } });
+});

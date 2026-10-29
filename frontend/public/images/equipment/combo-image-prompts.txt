@@ -1,0 +1,3 @@
+Generated using the built-in image_gen tool.
+Reference: co2-pistol-rifle-combo.webp.
+Prompt set (one edit per pistol: Colt M45 CQBP, Umarex Beretta M92A1, Umarex Glock 17 Gen 4): Replace only the tan foreground SIG pistol with the corresponding black pistol from its existing product reference. Preserve the MP5 rifle, charcoal studio bench, camera framing, black background and red rim lighting. Both products together in one continuous landscape 3:2 photograph. No split frames, collage, text or watermark.

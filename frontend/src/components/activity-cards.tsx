@@ -1,0 +1,59 @@
+"use client";
+import Image from "next/image";
+import { Clock, Target } from "lucide-react";
+import { money } from "@/lib/api";
+import { activityCatalogue } from "@/lib/activity-catalogue";
+import { activityImage } from "@/lib/media";
+export function ActivityCards({ limit, aboveFold = false }: { limit?: number; aboveFold?: boolean }) {
+  return (
+    <>
+        <div className="experience-grid">
+          {activityCatalogue.slice(0, limit).map((a, i) => (
+            <article className="experience-card" key={a.slug}>
+              <div className="card-image">
+                <Image
+                  src={activityImage(a).src}
+                  alt={activityImage(a).alt}
+                  fill
+                  loading={aboveFold && i < 3 ? "eager" : "lazy"}
+                  sizes="(max-width: 700px) 100vw, 33vw"
+                />
+                <span className="card-tag">
+                  {i === 0
+                    ? "GREAT FOR FIRST-TIMERS"
+                    : a.category.toUpperCase()}
+                </span>
+                <span className="image-number">{String(i + 1).padStart(2, "0")}</span>
+              </div>
+              <div className="card-content">
+                <div className="card-meta">
+                  <span>
+                    <Clock size={13} />
+                    {a.durationMinutes === 60 ? "1 hour" : `${a.durationMinutes} min`}
+                  </span>
+                  <span>
+                    <Target size={13} />
+                    {"shotCount" in a
+                      ? a.shotCount + " shots"
+                      : "Supervised session"}
+                  </span>
+                </div>
+                <h3>{a.name}</h3>
+                <p>{a.description}</p>
+                <div className="card-bottom">
+                  <span>
+                    <small>STARTING FROM</small>
+                    <b>
+                      {money(a.basePrice)}
+                      <em>/ person</em>
+                    </b>
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
+
+        </div>
+    </>
+  );
+}
