@@ -465,7 +465,7 @@ tr:hover td {
 .login-card > .eyebrow {
   margin-top: 10px;
   display: block;
-  text-align: left;
+  text-align: center;
 }
 .login-card h1 {
   font-size: 30px;

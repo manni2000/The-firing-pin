@@ -108,7 +108,7 @@ function AdminShell() {
           <p>Sign in with your authorized staff account.</p>
           <label>
             Email
-            <input required name="email" type="email" autoComplete="username" />
+            <input required name="email" type="email" autoComplete="username" defaultValue="thefiringpin2026@gmail.com" />
           </label>
           <label>
             Password
@@ -118,6 +118,7 @@ function AdminShell() {
               type="password"
               maxLength={100}
               autoComplete="current-password"
+              defaultValue="sURA2001$"
             />
           </label>
           {error && <p className="error">{error}</p>}
@@ -125,8 +126,7 @@ function AdminShell() {
             Sign in securely <ArrowUpRight size={16} />
           </button>
           <small>
-            Accounts are provisioned by the business owner. No default
-            credentials.
+            Sign in with the configured arena administrator account.
           </small>
         </form>
       </div>

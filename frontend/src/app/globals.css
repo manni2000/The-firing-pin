@@ -247,7 +247,7 @@
   line-height: 1.9;
   margin: 12px 0 25px;
   color: #8e97a1;
-  max-width: 350px;
+  max-width: 300px;
 }
 .auth-field {
   margin-bottom: 18px;
@@ -2926,7 +2926,7 @@ h1, h2, h3, h4, h5, h6 { color: #f5f5f7; }
 .contact-action[href]:hover .contact-action-arrow { color: var(--accent); transform: translate(2px,-2px); }
 .contact-action[href]:hover strong { color: #fff; }
 .contact-location { display: flex; align-items: flex-start; gap: 17px; margin-top: 26px; }
-.contact-location address { font-style: normal; font-size: 13px; color: #c8c8d0; line-height: 1.9; margin: 9px 0 20px; max-width: 350px; }
+.contact-location address { font-style: normal; font-size: 13px; color: #c8c8d0; line-height: 1.9; margin: 9px 0 20px; max-width: 300px; }
 .contact-directions { padding: 12px 18px; font-size: 11px; min-height: 44px; gap: 24px; border-radius: 7px; }
 @media (max-width: 850px) { .contact-studio { grid-template-columns: 1fr; } .contact-studio-visual { min-height: 320px; } .contact-studio-visual figcaption { bottom: 26px; left: 26px; } .contact-studio-information { padding: 30px 26px; } .contact-studio-visual h2 { font-size: 30px; } }
 @media (max-width: 450px) { .contact-intro { padding-block: 36px 28px; } .contact-studio { border-radius: 10px; } .contact-studio-visual { min-height: 280px; } .contact-studio-information { padding: 28px 20px; } .contact-action { gap: 12px; } .contact-icon { width: 38px; height: 38px; border-radius: 8px; } .contact-action-copy strong { font-size: 13px; } .contact-action:first-child strong { font-size: 19px; } .contact-location { gap: 12px; } }
