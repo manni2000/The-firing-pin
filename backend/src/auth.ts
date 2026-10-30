@@ -17,14 +17,14 @@ declare global {
 const cookie = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: env.NODE_ENV === "production" ? "none" as const : "lax" as const,
+  sameSite: "lax" as const,
   path: "/api/v1/auth",
 };
 async function issue(res: any, u: any, rememberMe = true) {
   const refresh = token();
   u.set("refreshHash", hash(refresh));
   await u.save();
-  const access = jwt.sign({ role: u.get("role") }, env.JWT_ACCESS_SECRET, {
+  const access = jwt.sign({ role: u.get("role"), tokenVersion: u.get("tokenVersion") ?? 0 }, env.JWT_ACCESS_SECRET, {
     subject: u.id,
     expiresIn: "15m",
     issuer: "thefiringpin",
@@ -36,7 +36,7 @@ async function issue(res: any, u: any, rememberMe = true) {
   });
   res.cookie(
     "refresh",
-    jwt.sign({ nonce: refresh, rememberMe }, env.JWT_REFRESH_SECRET, {
+    jwt.sign({ nonce: refresh, rememberMe, tokenVersion: u.get("tokenVersion") ?? 0 }, env.JWT_REFRESH_SECRET, {
       subject: u.id,
       expiresIn: rememberMe ? "30d" : "1d",
       issuer: "thefiringpin",
@@ -59,7 +59,8 @@ export const optionalAuth: RequestHandler = async (req, _res, next) => {
         issuer: "thefiringpin",
       }) as jwt.JwtPayload;
       const u = await User.findOne({ _id: claims.sub, isActive: true });
-      if (u) req.user = { id: u.id, role: u.get("role") };
+      if (u && (claims.tokenVersion ?? 0) === (u.get("tokenVersion") ?? 0))
+        req.user = { id: u.id, role: u.get("role") };
     }
     next();
   } catch {
@@ -132,7 +133,10 @@ async function refreshUser(refreshCookie: string | undefined) {
     return null;
   }
   const u = await User.findOneAndUpdate(
-    { _id: c.sub, isActive: true, refreshHash: hash(c.nonce) },
+    {
+      _id: c.sub, isActive: true, refreshHash: hash(c.nonce),
+      tokenVersion: (c.tokenVersion ?? 0) === 0 ? { $in: [0, null] } : c.tokenVersion,
+    },
     { $unset: { refreshHash: 1 } },
     { new: true },
   );
@@ -205,7 +209,7 @@ auth.post("/reset-password", async (req, res) => {
   const v = z.object({ token: z.string().length(64), password: z.string().min(12).max(100) }).parse(req.body);
   const u = await User.findOneAndUpdate(
     { resetHash: hash(v.token), resetExpires: { $gt: new Date() } },
-    { $set: { passwordHash: await bcrypt.hash(v.password, 12) }, $unset: { resetHash: 1, resetExpires: 1, refreshHash: 1 } },
+    { $set: { passwordHash: await bcrypt.hash(v.password, 12) }, $inc: { tokenVersion: 1 }, $unset: { resetHash: 1, resetExpires: 1, refreshHash: 1 } },
     { new: true },
   );
   if (!u) throw new ApiError(400, "Reset link is invalid or expired");

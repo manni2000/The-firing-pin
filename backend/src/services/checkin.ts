@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { Ticket, Booking, Audit } from "../models.js";
-import { hash, ApiError } from "./core.js";
+import { hash, ApiError, today } from "./core.js";
 export async function checkIn(token: string, staffId: string) {
   let ticket: any;
   await mongoose.connection.transaction(async (session) => {
@@ -20,6 +20,7 @@ export async function checkIn(token: string, staffId: string) {
     const booking = await Booking.findOneAndUpdate(
       {
         _id: ticket.get("bookingId"),
+        date: today(),
         bookingStatus: "confirmed",
         paymentStatus: "paid",
         checkInStatus: "pending",
@@ -27,7 +28,7 @@ export async function checkIn(token: string, staffId: string) {
       { $set: { checkInStatus: "checked_in" } },
       { session, new: true },
     );
-    if (!booking) throw new ApiError(409, "Booking is not valid for check-in");
+    if (!booking) throw new ApiError(409, "Check-in requires a confirmed, paid booking for today (IST)");
     await Audit.create(
       [{ adminId: staffId, action: "check-in", resourceId: ticket.id }],
       { session },

@@ -34,6 +34,7 @@ const Checkout = dynamic(() => import("./booking-experience").then(module => mod
 const ChooseSession = dynamic(() => import("./booking-experience").then(module => module.ChooseSession));
 import { LegalCenter, policyLinks } from "./legal-center";
 import { venueContact } from "@/lib/venue-contact";
+import { faqsFor } from "@/lib/faqs";
 const AboutPage = dynamic(() => import("./about-story").then(module => module.AboutPage));
 const titles: Record<string, [string, string]> = {
   "/experiences": [
@@ -174,9 +175,7 @@ function ContentPage({ path }: { path: string }) {
     return (
       <div className="faq-page-layout">
       <div className="faq-list prose">
-        {data
-          ?.filter((c) => c.kind === "faq")
-          .map((c) => (
+        {faqsFor(data).map((c) => (
             <details key={c._id}>
               <summary>
                 {c.title}
@@ -185,9 +184,6 @@ function ContentPage({ path }: { path: string }) {
               <p>{c.body}</p>
             </details>
           ))}
-        {!isLoading && !data?.some((c) => c.kind === "faq") && (
-          <p>FAQs are being prepared. Please check back shortly.</p>
-        )}
       </div>
       <figure className="faq-equipment-visual">
         <Image

@@ -54,6 +54,8 @@ export async function slotsFor(date: string) {
       .includes(new Date(date + "T12:00:00+05:30").getUTCDay())
   )
     return [];
+  // Availability must release abandoned holds even when no new booking is submitted.
+  await expireHolds(date);
   const out = [];
   for (const [startHour, endHour] of [[11, 14], [15, 18], [18, 20]]) {
     const min = startHour * 60;
@@ -152,20 +154,25 @@ export async function quote(
     currency: "INR",
   };
 }
-export async function expireHolds() {
-  const stale = await Booking.find({
-    bookingStatus: "hold",
-    holdExpiresAt: { $lte: new Date() },
-  }).limit(100);
-  for (const b of stale)
-    await mongoose.connection.transaction(async (session) => {
-      const changed = await Booking.findOneAndUpdate(
-        { _id: b.id, bookingStatus: "hold" },
-        { $set: { bookingStatus: "expired" } },
-        { new: true, session },
-      );
-      if (changed) await release(changed, session);
-    });
+export async function expireHolds(date?: string) {
+  // Drain in bounded batches so more than 100 stale holds cannot hide capacity.
+  while (true) {
+    const stale = await Booking.find({
+      bookingStatus: "hold",
+      holdExpiresAt: { $lte: new Date() },
+      ...(date ? { date } : {}),
+    }).limit(100);
+    if (!stale.length) return;
+    for (const b of stale)
+      await mongoose.connection.transaction(async (session) => {
+        const changed = await Booking.findOneAndUpdate(
+          { _id: b.id, bookingStatus: "hold", holdExpiresAt: { $lte: new Date() } },
+          { $set: { bookingStatus: "expired" } },
+          { new: true, session },
+        );
+        if (changed) await release(changed, session);
+      });
+  }
 }
 async function release(b: any, session: mongoose.ClientSession) {
   const inc: Record<string, number> = { reserved: -b.get("participantCount") };

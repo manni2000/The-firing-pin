@@ -1,6 +1,5 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { API_URL } from '@/lib/api-url';
 
 // Only anonymous public resources are fetched here. Never forward browser cookies.
 const resources = {
@@ -11,7 +10,10 @@ const resources = {
 export async function PublicData({ path, children }: { path: string; children: ReactNode }) {
   const client = new QueryClient();
   const keys: Array<keyof typeof resources> = path === '/' ? ['activities', 'content'] : path === '/experiences' ? ['activities'] : ['/contact', '/venue'].includes(path) ? ['venue'] : path === '/faq' ? ['content'] : [];
-  const base = API_URL;
+  // Server rendering has no browser origin; fetch the anonymous upstream directly.
+  const backend = process.env.API_PROXY_TARGET || (process.env.NODE_ENV === 'production'
+    ? 'https://the-firing-pin-backend.vercel.app' : 'http://localhost:4000');
+  const base = backend.replace(/\/$/, '') + '/api/v1';
   await Promise.all(keys.map(key => client.prefetchQuery({
     queryKey: [key], staleTime: resources[key].seconds * 1000,
     queryFn: async () => {

@@ -12,7 +12,6 @@
     "seed": "tsx scripts/seed.ts",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "policies:publish": "tsx scripts/publish-policies.ts",
-    "test": "tsx --test tests/*.test.ts",
     "dev:database": "tsx scripts/dev-database.ts"
   },
   "dependencies": {
@@ -40,9 +39,7 @@
     "@types/nodemailer": "^7.0.2",
     "@types/pdfkit": "^0.17.3",
     "@types/qrcode": "^1.5.5",
-    "@types/supertest": "^6.0.3",
     "mongodb-memory-server": "^10.3.0",
-    "supertest": "^7.1.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

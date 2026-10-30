@@ -1,3 +1,2 @@
-export const API_URL = process.env.NODE_ENV === "production"
-  ? "https://the-firing-pin-backend.vercel.app/api/v1"
-  : "http://localhost:4000/api/v1";
+// Use first-party cookies through the app's API rewrite in every browser.
+export const API_URL = "/api/v1";

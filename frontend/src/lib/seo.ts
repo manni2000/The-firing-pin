@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { venueContact } from './venue-contact';
 
-export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://thefiringpin.in').origin;
+const configuredSiteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thefiringpin.in');
+if (configuredSiteUrl.hostname === 'thefiringpin.in') configuredSiteUrl.hostname = 'www.thefiringpin.in';
+export const siteUrl = configuredSiteUrl.origin;
 export const allowIndexing = process.env.SITE_NOINDEX !== 'true' && process.env.VERCEL_ENV !== 'preview';
 export const publicPages = {
   '/': { title: 'The Firing Pin - Siliguri, India', description: 'Visit The Firing Pin at Savin Kingdom, Siliguri for instructor-guided gel blaster, PCP air rifle and CO₂ experiences. Explore activities and book a slot.' },
@@ -24,7 +26,7 @@ export function isKnownPath(path: string) {
 export function pageMetadata(path: string): Metadata {
   const page = publicPages[path as keyof typeof publicPages];
   if (!page) return { title: { absolute: 'The Firing Pin - Siliguri, India' }, robots: { index: false, follow: false }, openGraph: { title: 'The Firing Pin', description: 'Manage your account and bookings securely.' } };
-  const title = 'The Firing Pin - Siliguri, India';
+  const title = path === '/' ? page.title : `${page.title} | The Firing Pin`;
   return {
     title: { absolute: title }, description: page.description,
     alternates: { canonical: new URL(path, siteUrl).toString() },

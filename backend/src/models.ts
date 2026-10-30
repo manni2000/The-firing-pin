@@ -31,6 +31,7 @@ export const User = make("User", {
   refreshHash: { type: String, select: false },
   resetHash: { type: String, select: false },
   resetExpires: Date,
+  tokenVersion: { type: Number, default: 0 },
 });
 export const Activity = make("Activity", {
   name: { type: String, required: true },

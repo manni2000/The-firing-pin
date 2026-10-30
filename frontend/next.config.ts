@@ -2,6 +2,11 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   images: {formats:['image/webp'], minimumCacheTTL: 86400, deviceSizes: [360, 480, 640, 768, 1024, 1280, 1536, 1920, 2560]}, poweredByHeader:false,
   devIndicators: { position: 'bottom-left' },
+  async rewrites() {
+    const backend = (process.env.API_PROXY_TARGET || (process.env.NODE_ENV === 'production'
+      ? 'https://the-firing-pin-backend.vercel.app' : 'http://localhost:4000')).replace(/\/$/, '');
+    return [{ source: '/api/v1/:path*', destination: `${backend}/api/v1/:path*` }];
+  },
   async headers() {
     return [{ source: '/images/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] }];
   },

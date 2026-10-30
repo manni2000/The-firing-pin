@@ -20,6 +20,7 @@ import { assetUrl, getPlacement } from "@/lib/media";
 import { ActivityCards } from "./activity-cards";
 import { EquipmentShowcase } from "./equipment-showcase";
 import { ReviewForm } from "./review-form";
+import { faqsFor } from "@/lib/faqs";
 export function Home() {
   const show = useBooking((s) => s.show);
   const experience = getPlacement("experience");
@@ -27,7 +28,7 @@ export function Home() {
     queryKey: ["content"],
     queryFn: () => api<any[]>("/content"),
   });
-  const faqs = content?.filter((c) => c.kind === "faq").slice(0, 4);
+  const faqs = faqsFor(content).slice(0, 4);
   return (
     <>
       <section className="hero hero-floating">
@@ -294,40 +295,6 @@ export function Home() {
               <p>{f.body}</p>
             </details>
           ))}
-          {!faqs?.length && (
-            <>
-              <details>
-                <summary>
-                  Do I need prior shooting experience?
-                  <PlusIcon />
-                </summary>
-                <p>
-                  No prior experience is required. Sessions start with a safety
-                  briefing and guided instruction.
-                </p>
-              </details>
-              <details>
-                <summary>
-                  What should I wear?
-                  <PlusIcon />
-                </summary>
-                <p>
-                  Wear comfortable clothing and closed-toe shoes. Follow the
-                  venue’s published safety guidelines.
-                </p>
-              </details>
-              <details>
-                <summary>
-                  Can I book for a group?
-                  <PlusIcon />
-                </summary>
-                <p>
-                  Yes. Select your participant count when choosing a session.
-                  For larger groups, use our contact page.
-                </p>
-              </details>
-            </>
-          )}
         </div>
       </section>
       <section className="closing-cta">
