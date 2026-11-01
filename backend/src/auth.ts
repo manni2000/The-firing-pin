@@ -48,6 +48,7 @@ async function issue(res: any, u: any, rememberMe = true) {
       id: u.id,
       fullName: u.get("fullName"),
       email: u.get("email"),
+      phone: u.get("phone"),
       role: u.get("role"),
     },
   });
@@ -99,30 +100,38 @@ auth.use((req, res, next) =>
     : next(),
 );
 auth.use('/refresh',rateLimit({identifier:'session-refresh',windowMs:15*60000,limit:120,standardHeaders:'draft-8',legacyHeaders:false,message:{error:{code:'SESSION_RATE_LIMIT',message:'Too many session refreshes. Please wait before trying again.'}}}));
-const credentials = z.object({
-  email: z.email().transform((s) => s.toLowerCase()),
-  password: z.string().min(5).max(100),
+const adminCredentials = z.object({
+  email: z.string().trim().pipe(z.email("Enter a valid email address")).transform((s) => s.toLowerCase()),
+  password: z.string().min(5, "Password must contain at least 5 characters").max(100),
+  rememberMe: z.boolean().default(true),
+});
+export const customerCredentials = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(100),
+  phone: z.string().trim().max(30)
+    .transform(s => s.replace(/[\s().-]/g, ""))
+    .pipe(z.string().regex(/^\+?[0-9]{7,15}$/, "Enter a valid phone number"))
+    .transform(s => /^\+91[6-9][0-9]{9}$/.test(s) ? s.slice(3) : s),
   rememberMe: z.boolean().default(true),
 });
 auth.post("/register", async (req, res) => {
-  const input = credentials
-    .extend({ fullName: z.string().trim().min(2).max(100) })
-    .parse(req.body);
-  if (await User.exists({ email: input.email }))
-    throw new ApiError(409, "An account with that email already exists");
-  const u = await User.create({
-    fullName: input.fullName,
-    email: input.email,
-    passwordHash: await bcrypt.hash(input.password, 12),
-  });
+  const input = customerCredentials.parse(req.body);
+  if (await User.exists({ phone: input.phone, role: 'customer' }))
+    throw new ApiError(409, "An account with that phone number already exists. Please sign in.");
+  const u = await User.create({ fullName: input.fullName, phone: input.phone, role: 'customer' });
   await issue(res, u, input.rememberMe);
 });
 auth.post("/login", async (req, res) => {
-  const v = credentials.extend({ password: z.string().min(5).max(100) }).parse(req.body);
-  const u = await User.findOne({ email: v.email, isActive: true }).select(
-    "+passwordHash",
-  );
-  if (!u || !(await bcrypt.compare(v.password, u.get("passwordHash"))))
+  const adminLogin = req.body?.email !== undefined && req.body?.phone === undefined && req.body?.fullName === undefined;
+  if (!adminLogin) {
+    const input = customerCredentials.parse(req.body);
+    const u = await User.findOne({ phone: input.phone, role: 'customer', isActive: true });
+    if (!u || u.get('fullName').trim().toLowerCase() !== input.fullName.toLowerCase())
+      throw new ApiError(401, "Name or phone number is incorrect");
+    return issue(res, u, input.rememberMe);
+  }
+  const v = adminCredentials.parse(req.body);
+  const u = await User.findOne({ email: v.email, role: { $ne: 'customer' }, isActive: true }).select('+passwordHash');
+  if (!u || !u.get('passwordHash') || !(await bcrypt.compare(v.password, u.get('passwordHash'))))
     throw new ApiError(401, "Email or password is incorrect");
   await issue(res, u, v.rememberMe);
 });
@@ -193,7 +202,7 @@ auth.get("/me", requireAuth, async (req, res) => {
 
 auth.post("/forgot-password", async (req, res) => {
   const { email } = z.object({ email: z.email() }).parse(req.body);
-  const u = await User.findOne({ email: email.toLowerCase() });
+  const u = await User.findOne({ email: email.toLowerCase(), role: { $ne: "customer" } });
   if (u && env.SMTP_HOST) {
     const raw = token();
     u.set({ resetHash: hash(raw), resetExpires: new Date(Date.now() + 30 * 60000) });
@@ -212,7 +221,7 @@ auth.post("/forgot-password", async (req, res) => {
 auth.post("/reset-password", async (req, res) => {
   const v = z.object({ token: z.string().length(64), password: z.string().min(5).max(100) }).parse(req.body);
   const u = await User.findOneAndUpdate(
-    { resetHash: hash(v.token), resetExpires: { $gt: new Date() } },
+    { role: { $ne: "customer" }, resetHash: hash(v.token), resetExpires: { $gt: new Date() } },
     { $set: { passwordHash: await bcrypt.hash(v.password, 12) }, $inc: { tokenVersion: 1 }, $unset: { resetHash: 1, resetExpires: 1, refreshHash: 1 } },
     { new: true },
   );

@@ -98,8 +98,8 @@ export const openapi = {
         false,
         z.object({
           fullName: z.string(),
-          email: z.email(),
-          password: z.string().min(5),
+          phone: z.string(),
+          rememberMe: z.boolean().optional(),
         }),
       ),
     },
@@ -107,7 +107,7 @@ export const openapi = {
       post: operation(
         "Issue HttpOnly access and refresh cookies",
         false,
-        z.object({ email: z.email(), password: z.string().min(5).max(100) }),
+        z.union([z.object({ fullName: z.string(), phone: z.string(), rememberMe: z.boolean().optional() }), z.object({ email: z.email(), password: z.string().min(5).max(100) })]),
       ),
     },
     "/auth/me": { get: operation("Current authenticated account", true) },

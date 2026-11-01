@@ -9,12 +9,10 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
-import bcrypt from 'bcryptjs';
-import { randomBytes } from 'node:crypto';
 import { env } from "./config.js";
 import { allowedOrigins } from "./cors.js";
 import { withCustomerSummaries } from "./services/customer-summary.js";
-import { auth, optionalAuth, requireAuth, roles } from "./auth.js";
+import { auth, optionalAuth, requireAuth, roles, customerCredentials } from "./auth.js";
 import {
   Activity,
   Venue,
@@ -521,11 +519,9 @@ admin.post('/bookings', roles('superadmin', 'manager'), async (req, res) => {
   const data = await createHold(input, undefined, { adminId: req.user!.id, paymentReference: input.paymentReference });
   res.status(201).json({ data: data.booking });
 });
-const customerSchema = z.object({
-  fullName: z.string().trim().min(2).max(100),
-  email: z.email().transform(email => email.toLowerCase()),
-  phone: z.string().trim().regex(/^\+?[\d\s()-]{7,20}$/),
-  isActive: z.boolean(),
+const customerSchema = customerCredentials.omit({ rememberMe: true }).extend({
+  email: z.email().transform(email => email.toLowerCase()).optional(),
+  isActive: z.boolean().default(true),
 });
 admin.put('/bookings/:id', roles('superadmin', 'manager'), async (req, res) => {
   const input = customerSchema.omit({ isActive: true }).extend({ instructions: z.string().max(1000) }).parse(req.body);
@@ -541,10 +537,9 @@ admin.put('/bookings/:id', roles('superadmin', 'manager'), async (req, res) => {
 });
 admin.post('/customers', roles('superadmin', 'manager'), async (req, res) => {
   const input = customerSchema.parse(req.body);
-  const passwordHash = await bcrypt.hash(randomBytes(48).toString('hex'), 12);
   let data: any;
   await mongoose.connection.transaction(async session => {
-    [data] = await User.create([{ ...input, passwordHash, role: 'customer' }], { session });
+    [data] = await User.create([{ ...input, role: 'customer' }], { session });
     await Audit.create([{ adminId: req.user!.id, action: 'create', resourceType: 'customers', resourceId: data.id, after: input }], { session });
   });
   res.status(201).json({ data: { _id: data.id, ...input, role: 'customer' } });

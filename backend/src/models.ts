@@ -18,10 +18,10 @@ export const Review = make("Review", {
   rating: { type: Number, required: true, min: 1, max: 5 },
 });
 export const User = make("User", {
-  fullName: { type: String, required: true },
-  email: { type: String, required: true, unique: true, lowercase: true },
-  phone: String,
-  passwordHash: { type: String, required: true, select: false },
+  fullName: { type: String, required: true, trim: true, maxlength: 100 },
+  email: { type: String, required: function (this: any) { return this.get("role") !== "customer"; }, unique: true, sparse: true, lowercase: true, trim: true },
+  phone: { type: String, required: function (this: any) { return this.get("role") === "customer"; }, trim: true, maxlength: 20 },
+  passwordHash: { type: String, required: function (this: any) { return this.get("role") !== "customer"; }, select: false },
   role: {
     type: String,
     enum: ["customer", "superadmin", "manager", "staff", "finance", "readonly"],
@@ -32,7 +32,7 @@ export const User = make("User", {
   resetHash: { type: String, select: false },
   resetExpires: Date,
   tokenVersion: { type: Number, default: 0 },
-});
+}, [[{ phone: 1 }, { unique: true, partialFilterExpression: { role: "customer", phone: { $type: "string" } } }]]);
 export const Activity = make("Activity", {
   name: { type: String, required: true },
   slug: { type: String, required: true, unique: true },

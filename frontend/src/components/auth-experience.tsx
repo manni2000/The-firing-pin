@@ -8,12 +8,7 @@ import {
   ArrowRight,
   ArrowLeft,
   ArrowUpRight,
-  Check,
   Crosshair,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
   Phone,
   ShieldCheck,
   Ticket,
@@ -28,9 +23,9 @@ import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
 
 export function AuthExperience({ mode }: { mode: string }) {
-  const login = mode === "login",
+  const login = mode !== "register",
     signup = mode === "register",
-    account = login || signup;
+    account = true;
   const router = useRouter(),
     client = useQueryClient(),
     auth = useCurrentUser();
@@ -41,11 +36,8 @@ export function AuthExperience({ mode }: { mode: string }) {
       ? next
       : "/my-bookings";
   const start = params.get("start") === "1";
-  const [visible, setVisible] = useState(false),
-    [password, setPassword] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
   const redirected = useRef(false);
   const image = getPlacement("venue");
   function proceed() {
@@ -66,11 +58,9 @@ export function AuthExperience({ mode }: { mode: string }) {
     const form = new FormData(event.currentTarget);
     const data: any = Object.fromEntries(form);
     if (account) data.rememberMe = form.has("rememberMe");
-    if (mode === "reset-password")
-      data.token = new URLSearchParams(location.search).get("token");
     try {
       if (account) await client.cancelQueries({ queryKey: ["current-user"] });
-      const result = await api<any>("/auth/" + mode, {
+      const result = await api<any>("/auth/" + (signup ? "register" : "login"), {
         method: "POST",
         body: JSON.stringify(data),
       });
@@ -78,31 +68,15 @@ export function AuthExperience({ mode }: { mode: string }) {
         client.setQueryData(["current-user"], result);
         client.invalidateQueries({ queryKey: ["my-bookings"] });
         proceed();
-      } else
-        setMessage(
-          result.message ??
-            "Your password has been updated. You can now sign in.",
-        );
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
-  const title = signup
-    ? "Your next great moment starts here."
-    : login
-      ? "Welcome back to your zone."
-      : mode === "forgot-password"
-        ? "Let’s get you back in."
-        : "A fresh start. A sharper focus.";
-  const heading = signup
-    ? "Create your account"
-    : login
-      ? "Good to see you again."
-      : mode === "forgot-password"
-        ? "Forgot your password?"
-        : "Set a new password";
+  const title = signup ? "Your next great moment starts here." : "Welcome back to your zone.";
+  const heading = signup ? "Create your account" : "Good to see you again.";
   return (
     <section className="auth-scene">
       <div className="auth-frame">
@@ -186,11 +160,7 @@ export function AuthExperience({ mode }: { mode: string }) {
             <p className="auth-form-description">
               {signup
                 ? "Save your details, keep your tickets together, and make every visit effortless."
-                : login
-                  ? "Sign in to pick up where you left off. Your next great experience is waiting."
-                  : mode === "forgot-password"
-                    ? "Enter your account email and we will send you a password reset link."
-                    : "Choose a new password with at least 5 characters."}
+                : "Sign in with your name and phone number to view your bookings."}
             </p>
             {account && (auth.isPending || auth.data?.fullName) ? (
               <div className="auth-loading" role="status">
@@ -233,74 +203,6 @@ export function AuthExperience({ mode }: { mode: string }) {
                     </div>
                   </div>
                 )}
-                {mode === "forgot-password" && (
-                  <div className="auth-field">
-                    <label htmlFor="auth-email">Email address</label>
-                    <div className="auth-input-wrap">
-                      <Mail size={17} />
-                      <input
-                        id="auth-email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="you@example.com"
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
-                {mode === "reset-password" && (
-                  <div className="auth-field">
-                    <div className="auth-label-row">
-                      <label htmlFor="auth-password">Password</label>
-                      {login && (
-                        <Link href="/forgot-password">Forgot password?</Link>
-                      )}
-                    </div>
-                    <div className="auth-input-wrap">
-                      <LockKeyhole size={17} />
-                      <input
-                        id="auth-password"
-                        name="password"
-                        type={visible ? "text" : "password"}
-                        autoComplete={
-                          login ? "current-password" : "new-password"
-                        }
-                        placeholder={
-                          login ? "Enter your password" : "Create a password"
-                        }
-                        minLength={5}
-                        maxLength={100}
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        aria-describedby={
-                          !login ? "password-requirement" : undefined
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="auth-eye"
-                        aria-pressed={visible}
-                        aria-label={visible ? "Hide password" : "Show password"}
-                        onClick={() => setVisible(!visible)}
-                      >
-                        {visible ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
-                    {!login && (
-                      <p
-                        id="password-requirement"
-                        className={
-                          "auth-password-help " +
-                          (password.length >= 5 ? "satisfied" : "")
-                        }
-                      >
-                        <Check size={12} /> At least 5 characters
-                      </p>
-                    )}
-                  </div>
-                )}
                 {account && (
                   <label className="auth-remember">
                     <input type="checkbox" name="rememberMe" defaultChecked />
@@ -312,11 +214,6 @@ export function AuthExperience({ mode }: { mode: string }) {
                     {error}
                   </div>
                 )}
-                {message && (
-                  <div className="notice" role="status">
-                    {message}
-                  </div>
-                )}
                 <Button type="submit" className="auth-submit" disabled={busy}>
                   {busy ? (
                     <>
@@ -326,11 +223,7 @@ export function AuthExperience({ mode }: { mode: string }) {
                     <>
                       {signup
                         ? "Create account"
-                        : login
-                          ? "Sign in"
-                          : mode === "forgot-password"
-                            ? "Send reset link"
-                            : "Update password"}
+                        : "Sign in"}
                       <ArrowRight size={17} />
                     </>
                   )}

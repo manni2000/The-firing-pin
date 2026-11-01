@@ -6,7 +6,7 @@ export type CurrentUser = {
   id?: string;
   _id?: string;
   fullName: string;
-  email: string;
+  email?: string;
   phone?: string;
   role: string;
 };

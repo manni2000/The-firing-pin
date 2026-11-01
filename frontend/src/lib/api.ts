@@ -54,7 +54,10 @@ export async function api<T = any>(
   if (!r.ok || json.data === undefined)
     throw new ApiError(
       r.status,
-      r.status===429?(json.error?.message??'Too many requests. Please wait before trying again.'):(json.error?.message??'Unable to complete request'),
+      r.status===429?(json.error?.message??'Too many requests. Please wait before trying again.'):
+        (json.error?.code === 'VALIDATION_ERROR' && Array.isArray(json.error.details)
+          ? json.error.details.map((issue: { message: string }) => issue.message).join('. ')
+          : (json.error?.message??'Unable to complete request')),
       r.status===429?Date.now()+retryDelay(r.headers.get('Retry-After')):undefined,
     );
   return json.data;

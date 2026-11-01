@@ -241,7 +241,7 @@ export function Checkout() {
     if (auth.data) {
       if (!form.getValues("fullName"))
         form.setValue("fullName", auth.data.fullName);
-      if (!form.getValues("email")) form.setValue("email", auth.data.email);
+      if (!form.getValues("email") && auth.data.email) form.setValue("email", auth.data.email);
       if (!form.getValues("phone") && auth.data.phone)
         form.setValue("phone", auth.data.phone);
     }
