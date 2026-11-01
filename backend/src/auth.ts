@@ -101,7 +101,7 @@ auth.use((req, res, next) =>
 auth.use('/refresh',rateLimit({identifier:'session-refresh',windowMs:15*60000,limit:120,standardHeaders:'draft-8',legacyHeaders:false,message:{error:{code:'SESSION_RATE_LIMIT',message:'Too many session refreshes. Please wait before trying again.'}}}));
 const credentials = z.object({
   email: z.email().transform((s) => s.toLowerCase()),
-  password: z.string().min(12).max(100),
+  password: z.string().min(5).max(100),
   rememberMe: z.boolean().default(true),
 });
 auth.post("/register", async (req, res) => {
@@ -118,7 +118,7 @@ auth.post("/register", async (req, res) => {
   await issue(res, u, input.rememberMe);
 });
 auth.post("/login", async (req, res) => {
-  const v = credentials.extend({ password: z.string().min(1).max(100) }).parse(req.body);
+  const v = credentials.extend({ password: z.string().min(5).max(100) }).parse(req.body);
   const u = await User.findOne({ email: v.email, isActive: true }).select(
     "+passwordHash",
   );
@@ -210,7 +210,7 @@ auth.post("/forgot-password", async (req, res) => {
   res.json({ data: { message: "If the account exists, a reset link will be sent." } });
 });
 auth.post("/reset-password", async (req, res) => {
-  const v = z.object({ token: z.string().length(64), password: z.string().min(12).max(100) }).parse(req.body);
+  const v = z.object({ token: z.string().length(64), password: z.string().min(5).max(100) }).parse(req.body);
   const u = await User.findOneAndUpdate(
     { resetHash: hash(v.token), resetExpires: { $gt: new Date() } },
     { $set: { passwordHash: await bcrypt.hash(v.password, 12) }, $inc: { tokenVersion: 1 }, $unset: { resetHash: 1, resetExpires: 1, refreshHash: 1 } },

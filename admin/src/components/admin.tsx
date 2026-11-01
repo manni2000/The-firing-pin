@@ -124,6 +124,7 @@ function AdminShell() {
           <div className="login-password-field">
             <input
               id="admin-password"
+              minLength={5}
               required
               name="password"
               type={showPassword ? "text" : "password"}
@@ -476,8 +477,8 @@ function Resource({ resource, role }: { resource: string; role: string }) {
         <DataTable
           resource={resource}
           data={q.data?.data ?? []}
-          onEdit={editable ? edit : undefined}
-          onView={setSelected}
+          onEdit={editable && !["bookings", "payments"].includes(resource) ? edit : undefined}
+          onView={!["bookings", "payments"].includes(resource) ? setSelected : undefined}
           onRemove={editable && ['activities', 'customers', 'content'].includes(resource) ? row => { setRemoving(row); setError(''); } : undefined}
         />
       )}
@@ -626,7 +627,7 @@ function DataTable({
       return typeof v === "object" ? JSON.stringify(v) : String(v);
     },
   }));
-  if (onEdit || onView || onRemove)
+  if (!["bookings", "payments"].includes(resource) && (onEdit || onView || onRemove))
     columns.push({
       id: "actions",
       header: "Actions",

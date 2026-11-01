@@ -13,7 +13,6 @@ import {
   Plus,
   Minus,
   ShieldCheck,
-  CheckCircle2,
   MapPin,
   Phone,
   Mail,
@@ -77,7 +76,7 @@ const titles: Record<string, [string, string]> = {
   ],
   "/reset-password": [
     "A fresh start.",
-    "Choose a new password with at least 12 characters.",
+    "Choose a new password with at least 5 characters.",
   ],
   "/privacy-policy": ["Privacy policy", "How we handle your information."],
   "/terms-and-conditions": [
@@ -384,8 +383,17 @@ function Bookings() {
 function Success() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
-    const s = bookingSession.getItem("tfp-booking");
-    if (s) setId(JSON.parse(s).booking._id);
+    const bookingId = new URLSearchParams(window.location.search).get("bookingId");
+    if (bookingId && /^[a-f0-9]{24}$/i.test(bookingId)) {
+      setId(bookingId);
+      return;
+    }
+    try {
+      const saved = bookingSession.getItem("tfp-booking");
+      if (saved) setId(JSON.parse(saved).booking._id);
+    } catch {
+      // The customer can still recover saved bookings from their account.
+    }
   }, []);
   return id ? (
     <BookingDetail id={id} />
@@ -467,15 +475,15 @@ function BookingDetail({ id }: { id: string }) {
   if (!b) return null;
   return (
     <div className="panel success-panel">
-      {b.bookingStatus === "confirmed" ? (
-        <CheckCircle2 size={50} />
+      {b.bookingStatus === "confirmed" && b.paymentStatus === "paid" ? (
+        <span role="img" aria-label="Celebration" style={{ fontSize: 50 }}>{"\u{1F389}"}</span>
       ) : (
         <Clock size={50} />
       )}
       <span className="eyebrow">{b.bookingNumber}</span>
       <h2 style={{ margin: "15px 0" }}>
-        {b.bookingStatus === "confirmed"
-          ? "You’re all set. Make it count."
+        {b.bookingStatus === "confirmed" && b.paymentStatus === "paid"
+          ? "Booking successful!"
           : "Booking status: " + b.bookingStatus.replaceAll("_", " ")}
       </h2>
       <p style={{ marginBottom: 25 }}>
@@ -488,6 +496,8 @@ function BookingDetail({ id }: { id: string }) {
         <span>Guest</span>
         <b>{b.guestDetails.fullName}</b>
       </div>
+      <div className="order-line"><span>Email</span><b>{b.guestDetails.email}</b></div>
+      <div className="order-line"><span>Phone</span><b>{b.guestDetails.phone}</b></div>
       <div className="order-line">
         <span>Your moment</span>
         <b>
@@ -506,6 +516,10 @@ function BookingDetail({ id }: { id: string }) {
           <b>{money(a.price * a.quantity)}</b>
         </div>
       ))}
+      <div className="order-line"><span>Subtotal</span><span>{money(b.subtotal)}</span></div>
+      <div className="order-line"><span>Discount</span><span>{money(b.discount ?? 0)}</span></div>
+      <div className="order-line"><span>Tax</span><span>{money(b.tax ?? 0)}</span></div>
+      <div className="order-line"><span>Service charge</span><span>{money(b.serviceCharge ?? 0)}</span></div>
       <div className="order-line total">
         <span>Total</span>
         <span>{money(b.totalAmount)}</span>

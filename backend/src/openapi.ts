@@ -99,7 +99,7 @@ export const openapi = {
         z.object({
           fullName: z.string(),
           email: z.email(),
-          password: z.string().min(12),
+          password: z.string().min(5),
         }),
       ),
     },
@@ -107,7 +107,7 @@ export const openapi = {
       post: operation(
         "Issue HttpOnly access and refresh cookies",
         false,
-        z.object({ email: z.email(), password: z.string().min(1).max(100) }),
+        z.object({ email: z.email(), password: z.string().min(5).max(100) }),
       ),
     },
     "/auth/me": { get: operation("Current authenticated account", true) },
@@ -119,7 +119,7 @@ export const openapi = {
       post: operation("Request reset email", false, z.object({ email: z.email() })),
     },
     "/auth/reset-password": {
-      post: operation("Consume expiring reset token", false, z.object({ token: z.string(), password: z.string().min(12) })),
+      post: operation("Consume expiring reset token", false, z.object({ token: z.string(), password: z.string().min(5) })),
     },
     "/admin/dashboard": {
       get: operation("Read live revenue and booking metrics", true),

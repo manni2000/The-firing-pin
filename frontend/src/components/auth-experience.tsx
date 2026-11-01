@@ -189,7 +189,7 @@ export function AuthExperience({ mode }: { mode: string }) {
                   ? "Sign in to pick up where you left off. Your next great experience is waiting."
                   : mode === "forgot-password"
                     ? "Enter your account email and we will send you a password reset link."
-                    : "Choose a new password with at least 12 characters."}
+                    : "Choose a new password with at least 5 characters."}
             </p>
             {account && (auth.isPending || auth.data?.fullName) ? (
               <div className="auth-loading" role="status">
@@ -250,7 +250,7 @@ export function AuthExperience({ mode }: { mode: string }) {
                         placeholder={
                           login ? "Enter your password" : "Create a password"
                         }
-                        minLength={12}
+                        minLength={5}
                         maxLength={100}
                         required
                         value={password}
@@ -274,10 +274,10 @@ export function AuthExperience({ mode }: { mode: string }) {
                         id="password-requirement"
                         className={
                           "auth-password-help " +
-                          (password.length >= 12 ? "satisfied" : "")
+                          (password.length >= 5 ? "satisfied" : "")
                         }
                       >
-                        <Check size={12} /> At least 12 characters
+                        <Check size={12} /> At least 5 characters
                       </p>
                     )}
                   </div>

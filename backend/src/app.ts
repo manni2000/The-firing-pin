@@ -137,7 +137,11 @@ app.post(["/api/v1/payments/payu/callback", "/api/v1/payments/webhooks/payu"], e
     if (!actual.id || actual.id !== fields.mihpayid || actual.order_id !== fields.txnid || actual.amount !== stored.get("amount")) throw new ApiError(400, "Payment verification failed");
     await confirmPayment(actual.order_id, actual.id, `payu:${actual.id}`);
   }
-  if (req.path.endsWith("/callback")) return res.redirect(303, new URL("/my-bookings", env.FRONTEND_URL).href);
+  if (req.path.endsWith("/callback")) {
+    const destination = new URL(paid ? "/booking/success" : `/my-bookings/${stored.get("bookingId")}`, env.FRONTEND_URL);
+    if (paid) destination.searchParams.set("bookingId", String(stored.get("bookingId")));
+    return res.redirect(303, destination.href);
+  }
   res.json({ data: { received: true } });
 });
 app.use(express.json({ limit: "128kb" }), cookieParser());
