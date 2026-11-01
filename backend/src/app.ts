@@ -46,7 +46,8 @@ import {
   confirmPayment,
   ticketToken,
 } from "./services/core.js";
-import { provider } from "./services/payment.js";
+import { PayU, payuResponseValid } from "./services/payu.js";
+import { provider, paymentsEnabled } from "./services/payment.js";
 import { checkIn } from "./services/checkin.js";
 import { openapi } from "./openapi.js";
 import {
@@ -123,6 +124,22 @@ app.post(
     res.json({ data: { received: true } });
   },
 );
+// PayU sends form POSTs from its own origin; validate the signature before trusting them.
+app.post(["/api/v1/payments/payu/callback", "/api/v1/payments/webhooks/payu"], express.urlencoded({ extended: false, limit: "32kb" }), async (req, res) => {
+  if (env.PAYMENT_PROVIDER !== "payu" || !paymentsEnabled()) throw new ApiError(503, "PayU is not configured");
+  const fields = z.record(z.string(), z.string()).parse(req.body);
+  if (!payuResponseValid(fields)) throw new ApiError(400, "Invalid PayU signature");
+  const stored = await Payment.findOne({ provider: "payu", providerOrderId: fields.txnid });
+  if (!stored || Math.round(Number(fields.amount) * 100) !== stored.get("amount")) throw new ApiError(400, "Payment amount mismatch");
+  const actual = await new PayU().fetchPayment(fields.txnid);
+  const paid = actual.status === "captured";
+  if (paid) {
+    if (!actual.id || actual.id !== fields.mihpayid || actual.order_id !== fields.txnid || actual.amount !== stored.get("amount")) throw new ApiError(400, "Payment verification failed");
+    await confirmPayment(actual.order_id, actual.id, `payu:${actual.id}`);
+  }
+  if (req.path.endsWith("/callback")) return res.redirect(303, new URL("/my-bookings", env.FRONTEND_URL).href);
+  res.json({ data: { received: true } });
+});
 app.use(express.json({ limit: "128kb" }), cookieParser());
 app.use((req, _res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
@@ -184,7 +201,7 @@ api.get("/config", async (_req, res) => {
       paymentProvider: env.PAYMENT_PROVIDER,
       paymentMode: env.PAYMENT_MODE,
       paymentEnabled:
-        env.PAYMENT_PROVIDER === "razorpay" && !!env.PAYMENT_PUBLIC_KEY,
+        paymentsEnabled(),
       publicKey: env.PAYMENT_PUBLIC_KEY,
     },
   });
@@ -273,7 +290,7 @@ api.post("/bookings/:id/checkout", requireAuth, async (req, res) => {
     try {
       payment = await Payment.create({
         bookingId: b.id,
-        provider: "razorpay",
+        provider: env.PAYMENT_PROVIDER,
         providerOrderId: order.id,
         amount: b.get("totalAmount") * 100,
       });
@@ -281,6 +298,10 @@ api.post("/bookings/:id/checkout", requireAuth, async (req, res) => {
       payment = await Payment.findOne({ bookingId: b.id });
       if (!payment) throw e;
     }
+  }
+  if (payment.get("provider") !== env.PAYMENT_PROVIDER) throw new ApiError(409, "Payment gateway changed. Please create a new reservation.");
+  if (p instanceof PayU) {
+    return res.json({ data: p.checkout(payment.get("providerOrderId"), payment.get("amount"), b.get("guestDetails")) });
   }
   res.json({
     data: {

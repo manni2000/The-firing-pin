@@ -76,6 +76,10 @@ export const roles =
       ? next()
       : next(new ApiError(403, "You do not have permission"));
 export const auth = Router();
+auth.use((_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 const credentialLimit = rateLimit({
   windowMs: 15 * 60000,
   limit: 30,

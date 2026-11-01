@@ -18,7 +18,6 @@ import {
   CircleUserRound,
   ChevronDown,
   LogOut,
-  CreditCard,
 } from "lucide-react";
 import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
@@ -37,18 +36,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
-  const [paymentNoticeOpen, setPaymentNoticeOpen] = useState(false);
-  useEffect(() => {
-    const key = "tfp-payment-notice-seen";
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, "true");
-      setPaymentNoticeOpen(true);
-    } catch {
-      // Keep the notice usable when browser storage is unavailable.
-      setPaymentNoticeOpen(true);
-    }
-  }, []);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     function closeOutsideAccount(event: PointerEvent) {
@@ -94,6 +81,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </details>
     </>
+  ) : auth.isPending ? (
+    <span role="status" aria-live="polite">Checking account?</span>
+  ) : auth.isError ? (
+    <button type="button" className="header-login" onClick={() => auth.refetch()}>
+      Retry account check
+    </button>
   ) : (
     <>
       <Link className="header-login" href="/login" onClick={() => setMenu(false)}>Log In</Link>
@@ -150,18 +143,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </p>
       )}
       <main>{children}</main>
-      {paymentNoticeOpen && (
-        <aside className="payment-notice" role="status" aria-label="Online payment update">
-          <span className="payment-notice-icon"><CreditCard size={20} aria-hidden="true" /></span>
-          <div>
-            <strong>Online payments coming soon</strong>
-            <p>Online payments are currently unavailable. Thank you for your patience.</p>
-          </div>
-          <button type="button" className="payment-notice-close" aria-label="Dismiss payment notice" onClick={() => setPaymentNoticeOpen(false)}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </aside>
-      )}
       <footer>
         <div className="footer-top">
           <div>

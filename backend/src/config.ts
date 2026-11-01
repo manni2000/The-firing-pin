@@ -13,12 +13,15 @@ export const env = z
     ADMIN_URL: z.url(),
     CORS_ORIGINS: z.string().default(""),
     PAYMENT_PROVIDER: z
-      .enum(["disabled", "demo", "razorpay"])
+      .enum(["disabled", "demo", "razorpay", "payu"])
       .default("disabled"),
     PAYMENT_MODE: z.enum(["test", "live"]).default("test"),
     PAYMENT_PUBLIC_KEY: z.string().default(""),
     PAYMENT_SECRET_KEY: z.string().default(""),
     PAYMENT_WEBHOOK_SECRET: z.string().default(""),
+    PAYU_KEY: z.string().default(""),
+    PAYU_SALT: z.string().default(""),
+    PUBLIC_API_URL: z.union([z.url(), z.literal("")]).default(""),
     SMTP_HOST: z.string().default(""),
     SMTP_PORT: z.coerce.number().default(587),
     SMTP_USER: z.string().default(""),

@@ -19,6 +19,12 @@ import { Button } from "./ui/button";
 import { resolveSession } from "@/lib/session-selection";
 import { useCurrentUser } from "@/lib/auth";
 import { authDestination } from "./booking-access";
+function currentBookingMonth(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit",
+  }).formatToParts(now);
+  return `${parts.find(part => part.type === "year")!.value}-${parts.find(part => part.type === "month")!.value}`;
+}
 export function BookingDialog() {
   const b = useBooking();
   const router = useRouter();
@@ -42,21 +48,27 @@ export function BookingDialog() {
     router,
   ]);
   const [selectionNotice, setSelectionNotice] = useState("");
-  const [month, setMonth] = useState(() =>
-    new Date()
-      .toLocaleDateString("en-CA", {
-        timeZone: "Asia/Kolkata",
-        year: "numeric",
-        month: "2-digit",
-      })
-      .slice(0, 7),
-  );
+  const [month, setMonth] = useState(currentBookingMonth);
   useEffect(() => {
-    if (b.open) {
-      setSelectionNotice("");
-      const date = useBooking.getState().date;
-      if (date) setMonth(date.slice(0, 7));
-    }
+    if (!b.open) return;
+    setSelectionNotice("");
+    let currentMonth = currentBookingMonth();
+    setMonth(currentMonth);
+    const syncMonth = () => {
+      const nextMonth = currentBookingMonth();
+      if (nextMonth !== currentMonth) {
+        currentMonth = nextMonth;
+        setMonth(nextMonth);
+      }
+    };
+    const timer = window.setInterval(syncMonth, 30000);
+    window.addEventListener("focus", syncMonth);
+    document.addEventListener("visibilitychange", syncMonth);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncMonth);
+      document.removeEventListener("visibilitychange", syncMonth);
+    };
   }, [b.open]);
   const calendar = useQuery({
     queryKey: ["calendar", month],

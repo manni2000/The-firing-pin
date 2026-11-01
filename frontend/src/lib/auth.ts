@@ -17,7 +17,7 @@ export function useCurrentUser() {
   const rateLimited=cachedError instanceof ApiError&&cachedError.status===429;
   const query = useQuery({
     queryKey: ["current-user"],
-    queryFn: () => api<CurrentUser | null>('/auth/session'),
+    queryFn: ({ signal }) => api<CurrentUser | null>('/auth/session', { signal }),
     retry: false,
     staleTime: 60000,
     enabled: hydrated&&!rateLimited,

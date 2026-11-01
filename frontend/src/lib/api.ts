@@ -16,6 +16,7 @@ function refreshSession() {
     refreshPromise = fetch(API + "/auth/refresh", {
       method: "POST",
       credentials: "include",
+    cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: "{}",
     })
@@ -35,6 +36,7 @@ export async function api<T = any>(
   let r = await fetch(API + path, {
     ...options,
     credentials: "include",
+    cache: "no-store",
     headers,
   });
   if (r.status === 401 && (!path.startsWith("/auth/") || path === "/auth/me")) {
@@ -42,6 +44,7 @@ export async function api<T = any>(
       r = await fetch(API + path, {
         ...options,
         credentials: "include",
+    cache: "no-store",
         headers,
       });
   }

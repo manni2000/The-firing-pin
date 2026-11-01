@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -215,6 +215,7 @@ const checkoutSchema = z.object({
   marketingConsent: z.boolean(),
 });
 export function Checkout() {
+  const queryClient = useQueryClient();
   const b = useBooking();
   const auth = useCurrentUser();
   const router = useRouter();
@@ -252,7 +253,7 @@ export function Checkout() {
     try {
       if (!config.data?.paymentEnabled)
         throw new Error(
-          "Online bookings are not open yet. The venue must configure its payment gateway before taking payments.",
+          "We couldn?t connect to online checkout. Please refresh and try again.",
         );
       let h = hold;
       if (!h) {
@@ -276,6 +277,7 @@ export function Checkout() {
             requestKey: crypto.randomUUID(),
           }),
         });
+        queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
         setHold(h);
         bookingSession.setItem("tfp-booking", JSON.stringify(h));
       }
@@ -285,6 +287,21 @@ export function Checkout() {
         headers,
         body: "{}",
       });
+      if (order.provider === "payu") {
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = order.action;
+        for (const [name, value] of Object.entries(order.fields)) {
+          const field = document.createElement("input");
+          field.type = "hidden";
+          field.name = name;
+          field.value = String(value);
+          form.appendChild(field);
+        }
+        document.body.appendChild(form);
+        form.submit();
+        return;
+      }
       await new Promise<void>((resolve, reject) => {
         if ((window as any).Razorpay) return resolve();
         const s = document.createElement("script");
@@ -315,6 +332,7 @@ export function Checkout() {
                 signature: response.razorpay_signature,
               }),
             });
+            queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
             router.push("/booking/success");
           } catch (e) {
             setError((e as Error).message);
@@ -417,12 +435,13 @@ export function Checkout() {
               Keep me updated about new experiences and offers (optional).
             </span>
           </label>
-          {!config.data?.paymentEnabled && (
-            <div className="notice">
-              Online payments are not configured. You can explore and plan your
-              visit; paid bookings are currently closed.
-            </div>
-          )}
+          <div className="notice" role="status">
+            {config.isPending
+              ? "Loading secure checkout?"
+              : config.data?.paymentEnabled
+                ? "Book online and pay securely. Your booking is confirmed after payment verification."
+                : "We couldn?t connect to online checkout. Please refresh and try again."}
+          </div>
           {error && (
             <p role="alert" className="notice error" style={{ marginTop: 20 }}>
               {error}

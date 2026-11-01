@@ -21,7 +21,7 @@ import {
   X,
   Download,
 } from "lucide-react";
-import { api, API, money, time, dateLabel } from "@/lib/api";
+import { api, API, money, time, dateLabel, ApiError } from "@/lib/api";
 import { useBooking } from "@/store/booking";
 import { ActivityCards } from "./activity-cards";
 import { Button } from "./ui/button";
@@ -338,21 +338,22 @@ function Bookings() {
   const q = useQuery({
     queryKey: ["my-bookings"],
     queryFn: () => api<any[]>("/bookings/my"),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: query => query.state.data?.some(booking => booking.bookingStatus === "hold" && booking.paymentStatus !== "paid") ? 5000 : false,
   });
   if (q.isLoading) return <div className="skeleton" />;
   if (q.isError)
     return (
       <div className="empty">
-        <h2>Your tickets are a sign-in away.</h2>
-        <p>
-          Sign in to securely view your account bookings. Guest bookings remain
-          accessible on the original booking confirmation session.
-        </p>
-        <Button asChild>
-          <Link href="/login">
-            Sign in <ArrowRight size={16} />
-          </Link>
-        </Button>
+        <h2>{q.error instanceof ApiError && q.error.status === 401 ? "Sign in to view your bookings" : "Your bookings could not load"}</h2>
+        <p>Your saved bookings remain in your account.</p>
+        {q.error instanceof ApiError && q.error.status === 401 ? (
+          <Button asChild><Link href="/login?next=/my-bookings">Sign in <ArrowRight size={16} /></Link></Button>
+        ) : (
+          <Button onClick={() => q.refetch()}>Try again</Button>
+        )}
       </div>
     );
   return (
@@ -366,7 +367,12 @@ function Bookings() {
               {b.slotId?.start ? time(b.slotId.start) : ""}
             </p>
           </div>
-          <span className="status">{b.bookingStatus}</span>
+          <div>
+            <p>{b.activities?.map((activity: any) => `${activity.name} ? ${activity.quantity}`).join(", ")}</p>
+            <p>{b.participantCount} participant{b.participantCount === 1 ? "" : "s"}</p>
+            <p>Payment: {b.paymentStatus.replaceAll("_", " ")}</p>
+          </div>
+          <span className="status">{b.bookingStatus.replaceAll("_", " ")}</span>
           <b>{money(b.totalAmount)}</b>
           <ArrowUpRight />
         </Link>
@@ -411,6 +417,9 @@ function BookingDetail({ id }: { id: string }) {
     queryKey: ["booking", id, access],
     queryFn: () => api<any>("/bookings/" + id, { headers }),
     enabled: access !== undefined,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: query => query.state.data?.bookingStatus === "hold" ? 5000 : false,
   });
   useEffect(() => {
     if (q.data?.bookingStatus !== "confirmed") return;

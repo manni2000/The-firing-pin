@@ -68,6 +68,7 @@ export function AuthExperience({ mode }: { mode: string }) {
     if (mode === "reset-password")
       data.token = new URLSearchParams(location.search).get("token");
     try {
+      if (account) await client.cancelQueries({ queryKey: ["current-user"] });
       const result = await api<any>("/auth/" + mode, {
         method: "POST",
         body: JSON.stringify(data),

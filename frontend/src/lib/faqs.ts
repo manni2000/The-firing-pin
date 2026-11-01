@@ -25,7 +25,7 @@ export const defaultFaqs: Faq[] = [
   },
   {
     _id: 'booking-payment', title: 'How do I book, and when is my booking confirmed?',
-    body: 'Create an account or sign in, select an available session and your activities, and review your details at checkout. Online booking requires an enabled payment gateway. A selected session or temporary hold is not a confirmed booking; check the verified payment and booking status in My Bookings.',
+    body: 'Create an account or sign in, select an available session and your activities, and review your details at checkout. Book online and complete your payment securely at checkout. A selected session or temporary hold is not a confirmed booking; check the verified payment and booking status in My Bookings.',
   },
   {
     _id: 'tickets', title: 'Where can I find my ticket?',

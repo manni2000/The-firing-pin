@@ -1,3 +1,4 @@
+import { PayU } from "./payu.js";
 import crypto from "node:crypto";
 import { env } from "../config.js";
 import { ApiError } from "./core.js";
@@ -62,7 +63,13 @@ class Razorpay implements PaymentProvider {
     return this.request("refunds/" + encodeURIComponent(id));
   }
 }
+export function paymentsEnabled() {
+  return env.PAYMENT_PROVIDER === "payu"
+    ? !!(env.PAYU_KEY && env.PAYU_SALT && env.PUBLIC_API_URL)
+    : env.PAYMENT_PROVIDER === "razorpay" && !!(env.PAYMENT_PUBLIC_KEY && env.PAYMENT_SECRET_KEY && env.PAYMENT_WEBHOOK_SECRET);
+}
 export function provider(): PaymentProvider {
+  if (env.PAYMENT_PROVIDER === "payu" && paymentsEnabled()) return new PayU();
   if (
     env.PAYMENT_PROVIDER !== "razorpay" ||
     !env.PAYMENT_PUBLIC_KEY ||
