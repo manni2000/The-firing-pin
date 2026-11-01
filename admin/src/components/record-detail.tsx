@@ -102,13 +102,13 @@ export function RecordDetail({
         )}
         <div className="record-fields">
           {Object.entries(record)
-            .filter(([k]) => !["__v", "bookings"].includes(k) && !(resource === 'customers' && ['activities', 'participantCount', 'totalAmount', 'bookingStatus', 'paymentStatus'].includes(k)))
+            .filter(([k]) => !["__v", "bookings", "email", "password", "passwordHash", "refreshHash", "resetHash"].includes(k) && !(resource === 'customers' && ['activities', 'participantCount', 'totalAmount', 'bookingStatus', 'paymentStatus'].includes(k)))
             .map(([k, v]) => (
               <div key={k}>
                 <span>{k.replace(/([A-Z])/g, " $1")}</span>
                 <b>
                   {typeof v === "object"
-                    ? JSON.stringify(v, null, 2)
+                    ? JSON.stringify(v, (key, value) => ["email", "password", "passwordHash", "refreshHash", "resetHash"].includes(key) ? undefined : value, 2)
                     : String(v ?? "—")}
                 </b>
               </div>

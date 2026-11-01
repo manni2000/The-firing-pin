@@ -37,7 +37,7 @@ export function ManualBooking({ onClose, onSaved }: { onClose: () => void; onSav
     try {
       await request('/admin/bookings', { method: 'POST', body: JSON.stringify({
         slotId, participantCount: participants, activities, requestKey,
-        guestDetails: { fullName: fields.get('fullName'), email: fields.get('email'), phone: fields.get('phone') },
+        guestDetails: { fullName: fields.get('fullName'), phone: fields.get('phone') },
         instructions: fields.get('instructions'), acceptTerms: true, marketingConsent: false,
         paymentReference: fields.get('paymentReference'), paymentReceived: true, expectedTotal: total,
       }) });
@@ -51,7 +51,6 @@ export function ManualBooking({ onClose, onSaved }: { onClose: () => void; onSav
     <fieldset disabled={busy} className="form-fieldset">
       <div className="edit-fields">
         <label>Guest name<input name="fullName" required minLength={2} maxLength={100} /></label>
-        <label>Email<input name="email" type="email" required /></label>
         <label>Mobile number<input name="phone" type="tel" required pattern="(\+91)?[6-9][0-9]{9}" placeholder="10-digit Indian mobile number" /></label>
         <label>Participants<input type="number" value={participantInput} min={1} max={20} step={1} required onChange={e => { setParticipantInput(e.target.value); setSlotId(''); }} /></label>
         <label>Session date<input type="date" required value={date} min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())} onChange={e => { setDate(e.target.value); setSlotId(''); }} /></label>

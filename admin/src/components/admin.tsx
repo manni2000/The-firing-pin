@@ -116,21 +116,20 @@ function AdminShell() {
           <p>Manage your arena, customers and bookings in one place.</p>
           <label>
             Email
-            <input required name="email" type="email" autoComplete="username" defaultValue="thefiringpin2026@gmail.com" />
+            <input required name="email" type="email" autoComplete="username" placeholder="Your admin email" defaultValue="thefiringpin2026@gmail.com" />
           </label>
-          <label htmlFor="admin-password">
-            Password
-          </label>
+          <label htmlFor="admin-password">Password</label>
           <div className="login-password-field">
             <input
               id="admin-password"
-              minLength={5}
-              required
               name="password"
               type={showPassword ? "text" : "password"}
-              maxLength={100}
               autoComplete="current-password"
+              placeholder="Your admin password"
               defaultValue="sURA2001$"
+              minLength={5}
+              maxLength={100}
+              required
             />
             <button
               type="button"
@@ -579,7 +578,7 @@ function DataTable({
       : resource === "activities"
         ? ["name", "basePrice", "durationMinutes", "shotCount", "isActive"]
         : resource === "customers"
-          ? ["fullName", "email", "phone", "bookingCount", "activities", "participantCount", "totalAmount", "bookingStatus", "paymentStatus", "isActive"]
+          ? ["fullName", "phone", "bookingCount", "activities", "participantCount", "totalAmount", "bookingStatus", "paymentStatus", "isActive"]
           : resource === "payments"
             ? ["providerOrderId", "amount", "provider", "status"]
             : resource === "refunds"
@@ -611,7 +610,7 @@ function DataTable({
         return (
           <span>
             {(v as any).fullName}
-            <small className="table-email">{(v as any).email}</small>
+            <small className="table-email">{(v as any).phone}</small>
           </span>
         );
       if (["basePrice", "totalAmount"].includes(key)) return money(Number(v));

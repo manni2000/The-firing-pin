@@ -1,7 +1,7 @@
 export const formDefaults: Record<string, Record<string, any>> = {
-  bookings: { fullName: '', email: '', phone: '', instructions: '' },
+  bookings: { fullName: '', phone: '', instructions: '' },
   activities: { name: '', slug: '', description: '', basePrice: 200, weekendPrice: '', durationMinutes: 60, shotCount: '', minAge: 18, maxParticipants: 6, equipmentCapacity: 12, category: 'Precision', isActive: false, sortOrder: 0 },
-  customers: { fullName: '', email: '', phone: '', isActive: true },
+  customers: { fullName: '', phone: '', isActive: true },
   content: { slug: '', title: '', body: '', kind: 'page' },
   legal: { slug: '', title: '', body: '', kind: 'legal', effectiveDate: '' },
   schedule: { openHour: 13, closeHour: 21, duration: 60, buffer: 0, capacity: 12, bookingLimit: 0, horizon: 60, cutoffMinutes: 30, holdMinutes: 10, closedWeekdays: [], blockedDates: [], taxRate: 0, serviceCharge: 0 },
