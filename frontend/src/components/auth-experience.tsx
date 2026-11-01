@@ -14,6 +14,7 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
+  Phone,
   ShieldCheck,
   Ticket,
   UserRound,
@@ -197,7 +198,7 @@ export function AuthExperience({ mode }: { mode: string }) {
               </div>
             ) : (
               <form className="premium-auth-form" onSubmit={submit}>
-                {signup && (
+                {account && (
                   <div className="auth-field">
                     <label htmlFor="auth-name">Full name</label>
                     <div className="auth-input-wrap">
@@ -214,7 +215,25 @@ export function AuthExperience({ mode }: { mode: string }) {
                     </div>
                   </div>
                 )}
-                {mode !== "reset-password" && (
+                {account && (
+                  <div className="auth-field">
+                    <label htmlFor="auth-phone">Phone number</label>
+                    <div className="auth-input-wrap">
+                      <Phone size={17} />
+                      <input
+                        id="auth-phone"
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="Your phone number"
+                        minLength={7}
+                        maxLength={20}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+                {mode === "forgot-password" && (
                   <div className="auth-field">
                     <label htmlFor="auth-email">Email address</label>
                     <div className="auth-input-wrap">
@@ -230,7 +249,7 @@ export function AuthExperience({ mode }: { mode: string }) {
                     </div>
                   </div>
                 )}
-                {mode !== "forgot-password" && (
+                {mode === "reset-password" && (
                   <div className="auth-field">
                     <div className="auth-label-row">
                       <label htmlFor="auth-password">Password</label>
