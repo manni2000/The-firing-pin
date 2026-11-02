@@ -10,7 +10,7 @@ export const formDefaults: Record<string, Record<string, any>> = {
 export const resourceLabels: Record<string, string> = { bookings: 'booking contact', activities: 'experience', customers: 'customer', content: 'content', legal: 'policy', schedule: 'schedule', settings: 'venue' };
 export const resourceHelp: Record<string, string> = {
   bookings: 'Create paid walk-in bookings or open a reservation to download tickets, resend confirmation or cancel.',
-  activities: 'Add experiences, update prices and capacity, or archive an experience to stop new bookings.',
+  activities: 'Edit the title, price and description of the Pick Your Adrenaline cards on the homepage and Gallery. Saved changes appear on the website within a minute. Archive an experience to hide it and stop new bookings.',
   customers: 'Add customer profiles, update contact details and manage account access.',
   schedule: 'Set operating hours, session capacity, booking limits and closed dates. Existing reservations are retained.',
   payments: 'Payment records are retained for reconciliation. View a record for its provider references and booking.',

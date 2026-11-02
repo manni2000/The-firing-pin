@@ -194,6 +194,8 @@ export function BookingDialog() {
                         "calendar-day " + (date === b.date ? "selected" : "")
                       }
                       disabled={!entry?.available}
+                      aria-pressed={date === b.date}
+                      aria-label={`${dateLabel(date)}${!entry?.available ? ', unavailable' : ''}`}
                       key={date}
                       onClick={() => {
                         b.setDate(date);

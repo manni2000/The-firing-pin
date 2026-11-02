@@ -44,6 +44,7 @@ import {
   hash,
   confirmPayment,
   ticketToken,
+  today,
 } from "./services/core.js";
 import { PayU, payuResponseValid } from "./services/payu.js";
 import { provider, paymentsEnabled } from "./services/payment.js";
@@ -454,7 +455,8 @@ admin.post(
   },
 );
 admin.get("/dashboard", async (_req, res) => {
-  const [bookings, customers, revenue, upcoming] = await Promise.all([
+  const upcomingFilter = { bookingStatus: 'confirmed', date: { $gte: today() } };
+  const [bookings, customers, revenue, upcoming, upcomingCount, recentBookings, expiredCount, pendingCount] = await Promise.all([
     Booking.countDocuments(),
     User.countDocuments({ role: "customer" }),
     Booking.aggregate([
@@ -468,16 +470,18 @@ admin.get("/dashboard", async (_req, res) => {
       },
       { $sort: { _id: 1 } },
     ]),
-    Booking.find({
-      bookingStatus: "confirmed",
-      date: { $gte: new Date().toISOString().slice(0, 10) },
-    })
+    Booking.find(upcomingFilter)
       .populate("slotId")
+      .sort({ date: 1, 'slotId': 1 })
       .limit(6),
+    Booking.countDocuments(upcomingFilter),
+    Booking.find().sort({ createdAt: -1 }).limit(6),
+    Booking.countDocuments({ bookingStatus: 'expired' }),
+    Booking.countDocuments({ bookingStatus: { $in: ['hold', 'payment_review'] } }),
   ]);
   const recentCustomers = await withCustomerSummaries(await User.find({ role: 'customer' })
     .select('fullName email phone isActive createdAt').sort({ createdAt: -1 }).limit(6).lean());
-  res.json({ data: { bookings, customers, revenue, upcoming, recentCustomers } });
+  res.json({ data: { bookings, customers, revenue, upcoming, upcomingCount, recentBookings, expiredCount, pendingCount, recentCustomers } });
 });
 const resources: Record<string, mongoose.Model<any>> = {
   activities: Activity,

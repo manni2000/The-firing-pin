@@ -11,6 +11,9 @@ export function Fields({
   resource?: string;
 }) {
   const data = JSON.parse(value);
+  const fieldLabel = (key: string) => resource === 'activities'
+    ? ({ name: 'Title', basePrice: 'Price (INR per person)', weekendPrice: 'Weekend price (INR, optional)' }[key] ?? label(key))
+    : label(key);
   const change = (key: string, v: unknown) =>
     onChange(JSON.stringify({ ...data, [key]: v }, null, 2));
   return (
@@ -65,7 +68,7 @@ export function Fields({
           </label>
         ) : (
           <label key={key}>
-            {label(key)}
+            {fieldLabel(key)}
             <input
               type={['weekendPrice', 'shotCount'].includes(key) || typeof v === 'number' ? 'number' : key === 'email' ? 'email' : key === 'effectiveDate' ? 'date' : key === 'mapUrl' ? 'url' : key === 'phone' || key === 'contact' ? 'tel' : 'text'}
               required={['name', 'slug', 'fullName', 'title', 'body', 'basePrice', 'email', 'phone'].includes(key) && !(resource === 'settings' && key === 'email')}

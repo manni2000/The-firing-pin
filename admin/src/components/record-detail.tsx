@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { X, RotateCcw, Mail, Download } from "lucide-react";
 import { request, API, money } from "@/lib/api";
 import { useModalFocus } from '@/lib/use-modal-focus';
+import { displayValue } from '@/lib/date-format';
 export function RecordDetail({
   resource,
   record,
@@ -87,7 +88,7 @@ export function RecordDetail({
             {record.bookings?.map((booking: any) => (
               <article className="customer-booking-card" key={booking._id}>
                 <div className="panel-title"><strong>{booking.bookingNumber}</strong><span className="badge">{booking.bookingStatus.replaceAll('_', ' ')}</span></div>
-                <p>{booking.date} · {booking.participantCount} participants · Payment: {booking.paymentStatus.replaceAll('_', ' ')}</p>
+                <p>{displayValue(booking.date)} · {booking.participantCount} participants · Payment: {booking.paymentStatus.replaceAll('_', ' ')}</p>
                 <ul>{booking.activities.map((item: any, index: number) => <li key={index}>{item.name} × {item.quantity} <span>{money(item.price)} each</span></li>)}</ul>
                 <dl className="booking-price-breakdown">
                   <div><dt>Subtotal</dt><dd>{money(booking.subtotal)}</dd></div>
@@ -105,11 +106,9 @@ export function RecordDetail({
             .filter(([k]) => !["__v", "bookings", "email", "password", "passwordHash", "refreshHash", "resetHash"].includes(k) && !(resource === 'customers' && ['activities', 'participantCount', 'totalAmount', 'bookingStatus', 'paymentStatus'].includes(k)))
             .map(([k, v]) => (
               <div key={k}>
-                <span>{k.replace(/([A-Z])/g, " $1")}</span>
+                <span>{k.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())}</span>
                 <b>
-                  {typeof v === "object"
-                    ? JSON.stringify(v, (key, value) => ["email", "password", "passwordHash", "refreshHash", "resetHash"].includes(key) ? undefined : value, 2)
-                    : String(v ?? "—")}
+                  {displayValue(v)}
                 </b>
               </div>
             ))}

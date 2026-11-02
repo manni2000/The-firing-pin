@@ -426,13 +426,35 @@ tr:hover td {
   padding: 25px;
 }
 .editor {
+  --editor-padding: 28px;
   width: 650px;
   max-height: 90vh;
   overflow: auto;
-  padding: 28px;
+  padding: var(--editor-padding);
   background: #181e26;
   border: 1px solid #3d4652;
   border-radius: 8px;
+}
+.editor > .panel-title:first-child {
+  position: sticky;
+  top: calc(-1 * var(--editor-padding));
+  z-index: 2;
+  margin: calc(-1 * var(--editor-padding)) calc(-1 * var(--editor-padding)) 20px;
+  padding: 16px var(--editor-padding);
+  background: #181e26;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+.editor > .panel-title:first-child > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor > .panel-title:first-child > button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  margin-left: auto;
 }
 .editor p {
   font-size: 11px;
@@ -637,7 +659,7 @@ tr:hover td {
     font-size: 8px;
   }
   .editor {
-    padding: 20px;
+    --editor-padding: 20px;
   }
   .editor textarea {
     font-size: 10px;

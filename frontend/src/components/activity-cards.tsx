@@ -1,14 +1,24 @@
 "use client";
 import Image from "next/image";
 import { Clock, Target } from "lucide-react";
-import { money } from "@/lib/api";
-import { activityCatalogue } from "@/lib/activity-catalogue";
+import { api, money, type Activity } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { activityImage } from "@/lib/media";
 export function ActivityCards({ limit, aboveFold = false }: { limit?: number; aboveFold?: boolean }) {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["activities"],
+    queryFn: () => api<Activity[]>("/activities"),
+    staleTime: 60000,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
+  });
+  if (isPending) return <p role="status">Loading experiences…</p>;
+  if (isError && !data) return <div role="alert"><p>Unable to load experiences.</p><button type="button" onClick={() => refetch()}>Try again</button></div>;
+  if (!data?.length) return <p>No experiences are available right now.</p>;
   return (
     <>
         <div className="experience-grid">
-          {activityCatalogue.slice(0, limit).map((a, i) => (
+          {data.slice(0, limit).map((a, i) => (
             <article className="experience-card" key={a.slug}>
               <div className="card-image">
                 <Image
@@ -33,7 +43,7 @@ export function ActivityCards({ limit, aboveFold = false }: { limit?: number; ab
                   </span>
                   <span>
                     <Target size={13} />
-                    {"shotCount" in a
+                    {a.shotCount != null
                       ? a.shotCount + " shots"
                       : "Supervised session"}
                   </span>

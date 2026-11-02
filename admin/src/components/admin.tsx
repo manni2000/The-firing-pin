@@ -30,7 +30,6 @@ import {
   Users,
   CalendarDays,
   CreditCard,
-  RotateCcw,
   ScanLine,
   LogOut,
   ArrowUpRight,
@@ -44,9 +43,11 @@ import {
   Menu,
   Eye,
   EyeOff,
+  Images,
 } from "lucide-react";
 import { request, money } from "@/lib/api";
 import { Fields } from "./fields";
+import { displayValue } from '@/lib/date-format';
 import { RecordDetail } from "./record-detail";
 import { formDefaults, recordFields, resourceLabels, resourceHelp } from '@/lib/resource-forms';
 import { ManualBooking } from './manual-booking';
@@ -55,8 +56,8 @@ const navigation = [
   ["/", "Overview", LayoutDashboard],
   ["/bookings", "Bookings", Ticket],
   ["/customers", "Customers", Users],
+  ["/activities", "Gallery", Images],
   ["/payments", "Payments", CreditCard],
-  ["/refunds", "Refunds", RotateCcw],
 ] as const;
 export function Admin({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -246,7 +247,9 @@ function Dashboard() {
   const q = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => request("/admin/dashboard"),
+    refetchInterval: 30000,
   });
+  if (q.isPending) return <p className="empty" role="status">Loading dashboard…</p>;
   if (q.isError) return <p className="error">{q.error.message}</p>;
   const d = q.data?.data;
   const total = d?.revenue.reduce((n: number, r: any) => n + r.revenue, 0) ?? 0;
@@ -257,7 +260,7 @@ function Dashboard() {
           [Ticket, "Total bookings", d?.bookings ?? "—"],
           [CreditCard, "Verified revenue", money(total)],
           [Users, "Customers", d?.customers ?? "—"],
-          [CalendarDays, "Upcoming sessions", d?.upcoming.length ?? "—"],
+          [CalendarDays, "Upcoming bookings", d?.upcomingCount ?? d?.upcoming.length ?? "—"],
         ].map(([Icon, title, value]) => {
           const I = Icon as typeof Ticket;
           return (
@@ -288,9 +291,10 @@ function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="#282d35" vertical={false} />
-                <XAxis dataKey="_id" stroke="#777e88" fontSize={10} />
+                <XAxis dataKey="_id" stroke="#777e88" fontSize={10} tickFormatter={displayValue} />
                 <YAxis stroke="#777e88" fontSize={10} />
                 <Tooltip
+                  labelFormatter={displayValue}
                   contentStyle={{
                     background: "#15191f",
                     border: "1px solid #333",
@@ -301,13 +305,17 @@ function Dashboard() {
                   dataKey="revenue"
                   stroke="#d6ad60"
                   fill="url(#gold)"
+                  dot={{ r: 4, fill: '#d6ad60' }}
+                  activeDot={{ r: 6 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
             <div className="empty">
               <CreditCard />
-              <p>Revenue will appear after your first verified payment.</p>
+              <p>No verified revenue yet — {money(0)} collected.</p>
+              <p>{d?.bookings ?? 0} booking attempts · {d?.pendingCount ?? 0} awaiting confirmation · {d?.expiredCount ?? 0} expired.</p>
+              <small>Revenue appears after payment is verified. Expired and unpaid bookings do not contribute.</small>
             </div>
           )}
         </div>
@@ -332,9 +340,14 @@ function Dashboard() {
         ) : (
           <div className="empty">
             <CalendarDays />
-            <p>No upcoming confirmed sessions.</p>
+            <p>No upcoming confirmed bookings.</p>
+            <small>Confirmed bookings for today or later (IST) will appear here.</small>
           </div>
         )}
+        {!d?.upcoming.length && !!d?.recentBookings?.length && <>
+          <div className="panel-title"><h3>Recent booking attempts</h3><span>Latest records, including expired and unpaid bookings</span></div>
+          <DataTable data={d.recentBookings} resource="bookings" />
+        </>}
       </div>
     </>
   );
@@ -414,7 +427,7 @@ function Resource({ resource, role }: { resource: string; role: string }) {
     );
     const cell = (value: any) =>
       '"' +
-      String(typeof value === "object" ? JSON.stringify(value) : (value ?? ""))
+      (value == null ? '' : displayValue(value))
         .replaceAll('"', '""')
         .replace(/^[=+\-@]/, "'") +
       '"';
@@ -449,11 +462,11 @@ function Resource({ resource, role }: { resource: string; role: string }) {
           />
         </label>
         <div>
-          <button onClick={exportCsv} disabled={!q.data?.data?.length}>
+          {resource !== 'activities' && <button onClick={exportCsv} disabled={!q.data?.data?.length}>
             <Download size={14} /> Export page CSV
-          </button>
+          </button>}
           {resource === 'bookings' && ['superadmin', 'manager'].includes(role) && <button className="gold" onClick={() => setManual(true)}><Plus size={15} /> Add manual booking</button>}
-          {editable && resource !== 'bookings' && formDefaults[resource] && (!['schedule', 'settings'].includes(resource) || q.data?.meta?.total === 0) && (
+          {editable && !['bookings', 'activities'].includes(resource) && formDefaults[resource] && (!['schedule', 'settings'].includes(resource) || q.data?.meta?.total === 0) && (
             <button
               className="gold"
               onClick={() => {
@@ -596,7 +609,7 @@ function DataTable({
                   .slice(0, 6);
   const columns: ColumnDef<any>[] = keys.map((key) => ({
     accessorKey: key,
-    header: ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
+    header: (resource === 'activities' ? ({ name: 'Title', basePrice: 'Price (INR)' } as Record<string, string>)[key] : undefined) ?? ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
       .replace(/([A-Z])/g, " $1")
       .replace(/^./, (c) => c.toUpperCase()),
     cell: (info) => {
@@ -615,7 +628,6 @@ function DataTable({
         );
       if (["basePrice", "totalAmount"].includes(key)) return money(Number(v));
       if (key === "amount") return money(Number(v) / 100);
-      if (['createdAt', 'updatedAt', 'effectiveDate'].includes(key)) return new Date(String(v)).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', ...(key === 'effectiveDate' ? {} : { timeStyle: 'short' }) });
       if (['openHour', 'closeHour'].includes(key)) return `${String(v).padStart(2, '0')}:00 IST`;
       if (['duration', 'durationMinutes'].includes(key)) return `${v} min`;
       if (key === 'bookingLimit' && Number(v) === 0) return 'No limit';
@@ -623,7 +635,7 @@ function DataTable({
         return <span className="badge">{String(v).replaceAll("_", " ")}</span>;
       if (typeof v === "boolean")
         return <span className="badge">{v ? "Active" : "Inactive"}</span>;
-      return typeof v === "object" ? JSON.stringify(v) : String(v);
+      return displayValue(v);
     },
   }));
   if (!["bookings", "payments"].includes(resource) && (onEdit || onView || onRemove))
