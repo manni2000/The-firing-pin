@@ -663,7 +663,7 @@ function DataTable({
       </div>
     );
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-label={`${resource} table, scroll horizontally for more columns`} tabIndex={0}>
       <table>
         <thead>
           {table.getHeaderGroups().map((g) => (
