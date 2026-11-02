@@ -10,8 +10,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: { staleTime: 15000, retry: (count, error) => count < 1 && (!(error instanceof ApiError) || error.status >= 500), refetchOnWindowFocus: true },
         },
       });
-      for (const key of ["content", "venue"]) client.setQueryDefaults([key], { staleTime: 300000, gcTime: 1800000, refetchOnWindowFocus: false });
-      for (const key of ["activities", "config"]) client.setQueryDefaults([key], { staleTime: 60000, refetchOnWindowFocus: false });
+      for (const key of ["activities", "content", "venue", "config", "calendar", "slots", "quote"]) {
+        client.setQueryDefaults([key], {
+          staleTime: 0,
+          refetchInterval: 15000,
+          refetchOnMount: 'always',
+          refetchOnWindowFocus: 'always',
+          refetchOnReconnect: 'always',
+        });
+      }
       return client;
     },
   );

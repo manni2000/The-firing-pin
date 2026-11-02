@@ -1,9 +1,15 @@
+"use client";
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, MapPin, Phone, Mail, Crosshair } from 'lucide-react';
-import { venueContact } from '@/lib/venue-contact';
+import { venueContact as fallbackContact } from '@/lib/venue-contact';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 
 export function AboutPage() {
+  const { data } = useQuery({ queryKey: ['venue'], queryFn: () => api<Array<{ contactPerson?: string; contact?: string; email?: string; address?: string }>>('/venues') });
+  const venue = data?.[0];
+  const venueContact = { person: venue?.contactPerson || fallbackContact.person, phone: venue?.contact || fallbackContact.phone, email: venue?.email || fallbackContact.email, address: venue?.address || fallbackContact.address };
   return <div className="about-editorial">
     <header className="container about-editorial-intro">
       <span className="eyebrow">THE FIRING PIN / OUR STORY</span>
@@ -32,7 +38,7 @@ export function AboutPage() {
       <div className="about-visit-notes"><p>Arrive 15 minutes before the session on your ticket. Wear comfortable clothing and closed-toe shoes, and keep your booking confirmation ready.</p><p>Current experiences are for adults aged 18 and over. For group arrangements or questions about your visit, speak to our team before booking.</p><Link href="/faq" className="about-editorial-link">Read the visitor FAQs <ArrowUpRight size={16} /></Link></div>
     </section>
     <section className="container about-editorial-contact" aria-labelledby="about-contact-heading">
-      <div className="about-contact-intro"><Crosshair size={30} /><span className="eyebrow">A REAL PERSON TO HELP YOU PLAN</span><h2 id="about-contact-heading">Let’s make your visit happen.</h2><p>Speak with {venueContact.person} for bookings and visitor enquiries.</p><div className="about-contact-links"><a href={`tel:${venueContact.phone}`}><Phone size={15} />+91 99321 84979</a><a href={`mailto:${venueContact.email}`}><Mail size={15} />{venueContact.email}</a></div></div>
+      <div className="about-contact-intro"><Crosshair size={30} /><span className="eyebrow">A REAL PERSON TO HELP YOU PLAN</span><h2 id="about-contact-heading">Let’s make your visit happen.</h2><p>Speak with {venueContact.person} for bookings and visitor enquiries.</p><div className="about-contact-links"><a href={`tel:${venueContact.phone}`}><Phone size={15} />{venueContact.phone}</a><a href={`mailto:${venueContact.email}`}><Mail size={15} />{venueContact.email}</a></div></div>
       <div className="about-contact-location"><span className="eyebrow">FIND THE FIRING PIN</span><address><MapPin size={20} /><span>{venueContact.address}</span></address><Link href="/contact" className="btn btn-primary">Contact & directions <ArrowUpRight size={17} /></Link></div>
     </section>
   </div>;

@@ -458,6 +458,7 @@ tr:hover td {
 }
 .editor p {
   font-size: 11px;
+  overflow-wrap: anywhere;
 }
 .editor textarea {
   height: 400px;

@@ -1,4 +1,5 @@
 "use client";
+import { formDefaults } from '@/lib/resource-forms';
 const label = (key: string) =>
   key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
 export function Fields({
@@ -11,6 +12,8 @@ export function Fields({
   resource?: string;
 }) {
   const data = JSON.parse(value);
+  const isNumeric = (key: string) =>
+    typeof formDefaults[resource ?? '']?.[key] === 'number' || ['weekendPrice', 'shotCount'].includes(key);
   const fieldLabel = (key: string) => resource === 'activities'
     ? ({ name: 'Title', basePrice: 'Price (INR per person)', weekendPrice: 'Weekend price (INR, optional)' }[key] ?? label(key))
     : label(key);
@@ -70,15 +73,15 @@ export function Fields({
           <label key={key}>
             {fieldLabel(key)}
             <input
-              type={['weekendPrice', 'shotCount'].includes(key) || typeof v === 'number' ? 'number' : key === 'email' ? 'email' : key === 'effectiveDate' ? 'date' : key === 'mapUrl' ? 'url' : key === 'phone' || key === 'contact' ? 'tel' : 'text'}
+              type={isNumeric(key) ? 'number' : key === 'email' ? 'email' : key === 'effectiveDate' ? 'date' : key === 'mapUrl' ? 'url' : key === 'phone' || key === 'contact' ? 'tel' : 'text'}
               required={['name', 'slug', 'fullName', 'title', 'body', 'basePrice', 'email', 'phone'].includes(key) && !(resource === 'settings' && key === 'email')}
-              min={typeof v === 'number' || ['weekendPrice', 'shotCount'].includes(key) ? (['basePrice', 'weekendPrice', 'shotCount', 'durationMinutes', 'capacity', 'equipmentCapacity', 'maxParticipants', 'horizon', 'holdMinutes'].includes(key) ? 1 : 0) : undefined}
+              min={isNumeric(key) ? (['basePrice', 'weekendPrice', 'shotCount', 'durationMinutes', 'capacity', 'equipmentCapacity', 'maxParticipants', 'horizon', 'holdMinutes'].includes(key) ? 1 : 0) : undefined}
               step={key === "taxRate" ? "0.01" : 1}
               value={String(v ?? "")}
               onChange={(e) =>
                 change(
                   key,
-                  typeof v === "number" || ['weekendPrice', 'shotCount'].includes(key)
+                  isNumeric(key)
                     ? (e.target.value === '' ? '' : Number(e.target.value))
                     : e.target.value,
                 )

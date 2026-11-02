@@ -17,7 +17,7 @@ export async function PublicData({ path, children }: { path: string; children: R
   await Promise.all(keys.map(key => client.prefetchQuery({
     queryKey: [key], staleTime: resources[key].seconds * 1000,
     queryFn: async () => {
-      const response = await fetch(base + resources[key].path, { next: { revalidate: resources[key].seconds }, signal: AbortSignal.timeout(3000) });
+      const response = await fetch(base + resources[key].path, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
       if (!response.ok) throw new Error('Public content temporarily unavailable');
       const result = await response.json();
       if (!Array.isArray(result.data)) throw new Error('Unexpected public content');

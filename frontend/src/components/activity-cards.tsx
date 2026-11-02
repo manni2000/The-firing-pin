@@ -8,9 +8,6 @@ export function ActivityCards({ limit, aboveFold = false }: { limit?: number; ab
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["activities"],
     queryFn: () => api<Activity[]>("/activities"),
-    staleTime: 60000,
-    refetchInterval: 60000,
-    refetchOnWindowFocus: true,
   });
   if (isPending) return <p role="status">Loading experiences…</p>;
   if (isError && !data) return <div role="alert"><p>Unable to load experiences.</p><button type="button" onClick={() => refetch()}>Try again</button></div>;
