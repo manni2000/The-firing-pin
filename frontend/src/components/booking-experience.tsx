@@ -206,7 +206,6 @@ export function ChooseSession() {
 }
 const checkoutSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name"),
-  email: z.email("Enter a valid email address"),
   phone: z
     .string()
     .regex(/^(\+91)?[6-9]\d{9}$/, "Enter a valid Indian mobile number"),
@@ -230,7 +229,6 @@ export function Checkout() {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       fullName: "",
-      email: "",
       phone: "",
       instructions: "",
       acceptTerms: false,
@@ -241,7 +239,6 @@ export function Checkout() {
     if (auth.data) {
       if (!form.getValues("fullName"))
         form.setValue("fullName", auth.data.fullName);
-      if (!form.getValues("email") && auth.data.email) form.setValue("email", auth.data.email);
       if (!form.getValues("phone") && auth.data.phone)
         form.setValue("phone", auth.data.phone);
     }
@@ -268,7 +265,6 @@ export function Checkout() {
               .map(([activityId, quantity]) => ({ activityId, quantity })),
             guestDetails: {
               fullName: input.fullName,
-              email: input.email,
               phone: input.phone,
             },
             instructions: input.instructions,
@@ -318,7 +314,6 @@ export function Checkout() {
         name: "The Firing Pin",
         prefill: {
           name: input.fullName,
-          email: input.email,
           contact: input.phone,
         },
         theme: { color: "#d6ad60" },
@@ -376,11 +371,10 @@ export function Checkout() {
           <div className="form-grid">
             {[
               ["fullName", "Full name", "text"],
-              ["email", "Email address", "email"],
               ["phone", "Mobile number", "tel"],
             ].map(([key, label, type]) => (
               <label
-                className={"field " + (key === "fullName" ? "full" : "")}
+                className="field full"
                 key={key}
               >
                 {label}
@@ -388,11 +382,7 @@ export function Checkout() {
                   {...form.register(key as "fullName")}
                   type={type}
                   autoComplete={
-                    key === "fullName"
-                      ? "name"
-                      : key === "phone"
-                        ? "tel"
-                        : "email"
+                    key === "fullName" ? "name" : "tel"
                   }
                   placeholder={
                     key === "phone" ? "+91 or 10-digit mobile" : label

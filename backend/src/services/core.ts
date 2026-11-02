@@ -201,7 +201,7 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
   );
   if (manual && input.expectedTotal !== q.totalAmount) throw new ApiError(409, 'Prices have changed. Refresh your quote before saving.');
   const access = token();
-  if (manual) {
+  if (manual && input.guestDetails.email) {
     const customer = await User.findOne({ email: input.guestDetails.email.toLowerCase(), role: 'customer', isActive: true });
     userId = customer?.id;
   }
@@ -281,7 +281,7 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
         providerPaymentId: `offline:${manual.paymentReference}`, status: 'paid', verifiedAt: new Date(),
       }], { session });
       await Ticket.create([{ bookingId: booking.id, verificationTokenHash: hash(ticketToken(booking.id)) }], { session });
-      await Notification.create([{ bookingId: booking.id, kind: 'confirmation' }], { session });
+      if (booking.get('guestDetails.email')) await Notification.create([{ bookingId: booking.id, kind: 'confirmation' }], { session });
       await Audit.create([{
         adminId: manual.adminId, action: 'create-manual-booking', resourceType: 'bookings', resourceId: booking.id,
         after: { bookingNumber: booking.get('bookingNumber'), totalAmount: q.totalAmount, paymentReference: manual.paymentReference },
@@ -345,7 +345,7 @@ export async function confirmPayment(
         },
         { upsert: true, session },
       );
-      await Notification.create([{ bookingId: booking.id, kind: "confirmation" }], { session });
+      if (booking.get("guestDetails.email")) await Notification.create([{ bookingId: booking.id, kind: "confirmation" }], { session });
     }
     await booking.save({ session });
     await p.save({ session });

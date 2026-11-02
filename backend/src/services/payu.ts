@@ -14,9 +14,9 @@ export class PayU implements PaymentProvider {
   async createOrder(_amount: number, _receipt: string) { return { id: crypto.randomBytes(20).toString("hex") }; }
   verifyPayment() { return false; }
   verifyWebhook() { return false; }
-  checkout(txnid: string, amount: number, guest: { fullName: string; email: string; phone: string }) {
+  checkout(txnid: string, amount: number, guest: { fullName: string; email?: string; phone: string }) {
     const callback = new URL("api/v1/payments/payu/callback", env.PUBLIC_API_URL.replace(/\/?$/, "/")).href;
-    const fields: Record<string, string> = { key: env.PAYU_KEY, txnid, amount: (amount / 100).toFixed(2), productinfo: "The Firing Pin booking", firstname: guest.fullName, email: guest.email, phone: guest.phone, surl: callback, furl: callback, udf1: "", udf2: "", udf3: "", udf4: "", udf5: "" };
+    const fields: Record<string, string> = { key: env.PAYU_KEY, txnid, amount: (amount / 100).toFixed(2), productinfo: "The Firing Pin booking", firstname: guest.fullName, email: guest.email ?? "", phone: guest.phone, surl: callback, furl: callback, udf1: "", udf2: "", udf3: "", udf4: "", udf5: "" };
     fields.hash = sha512([fields.key, txnid, fields.amount, fields.productinfo, fields.firstname, fields.email, "", "", "", "", "", "", "", "", "", "", env.PAYU_SALT].join("|"));
     return { provider: "payu", action: env.PAYMENT_MODE === "live" ? "https://secure.payu.in/_payment" : "https://test.payu.in/_payment", fields };
   }

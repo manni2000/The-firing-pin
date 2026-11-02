@@ -34,7 +34,7 @@ export const holdSchema = z.object({
     .max(20),
   guestDetails: z.object({
     fullName: z.string().trim().min(2).max(100),
-    email: z.email(),
+    email: z.email().optional(),
     phone: z.string().regex(/^(\+91)?[6-9]\d{9}$/),
   }),
   instructions: z.string().max(1000).default(""),

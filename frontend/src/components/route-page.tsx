@@ -496,7 +496,7 @@ function BookingDetail({ id }: { id: string }) {
         <span>Guest</span>
         <b>{b.guestDetails.fullName}</b>
       </div>
-      <div className="order-line"><span>Email</span><b>{b.guestDetails.email}</b></div>
+      {b.guestDetails.email && <div className="order-line"><span>Email</span><b>{b.guestDetails.email}</b></div>}
       <div className="order-line"><span>Phone</span><b>{b.guestDetails.phone}</b></div>
       <div className="order-line">
         <span>Your moment</span>
