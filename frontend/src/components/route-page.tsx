@@ -36,9 +36,9 @@ import { venueContact } from "@/lib/venue-contact";
 import { faqsFor } from "@/lib/faqs";
 const AboutPage = dynamic(() => import("./about-story").then(module => module.AboutPage));
 const titles: Record<string, [string, string]> = {
-  "/experiences": [
-    "Find your kind of adrenaline.",
-    "From your first shot to your next challenge. Explore our instructor-supervised experiences.",
+  "/gallery": [
+    "Explore the gallery.",
+    "Browse our shooting activities, equipment, and prices. Find your next session.",
   ],
   "/venue": [
     "Welcome to your new zone.",
@@ -124,7 +124,7 @@ export function RoutePage({ path }: { path: string }) {
         </div>
       </section>
       <section className="page-body container">
-        {path === "/experiences" ? (
+        {path === "/gallery" ? (
           <ActivityCards aboveFold />
         ) : path === "/booking" ? (
           <BookingAccess destination="/booking">
@@ -358,22 +358,28 @@ function Bookings() {
   return (
     <div className="booking-list">
       {q.data?.map((b) => (
-        <Link href={"/my-bookings/" + b._id} className="panel" key={b._id}>
-          <div>
+        <Link href={"/my-bookings/" + b._id} className="panel booking-card" key={b._id}>
+          <div className="booking-card-session">
             <h3>{b.bookingNumber}</h3>
             <p>
               {dateLabel(b.date)} ·{" "}
               {b.slotId?.start ? time(b.slotId.start) : ""}
             </p>
           </div>
-          <div>
-            <p>{b.activities?.map((activity: any) => `${activity.name} ? ${activity.quantity}`).join(", ")}</p>
+          <div className="booking-card-details">
+            <ul className="booking-card-activities">
+              {b.activities?.map((activity: any, index: number) => (
+                <li key={index}>{activity.name} &times; {activity.quantity}</li>
+              ))}
+            </ul>
             <p>{b.participantCount} participant{b.participantCount === 1 ? "" : "s"}</p>
             <p>Payment: {b.paymentStatus.replaceAll("_", " ")}</p>
           </div>
-          <span className="status">{b.bookingStatus.replaceAll("_", " ")}</span>
-          <b>{money(b.totalAmount)}</b>
-          <ArrowUpRight />
+          <div className="booking-card-summary">
+            <span className="status">{b.bookingStatus.replaceAll("_", " ")}</span>
+            <b>{money(b.totalAmount)}</b>
+            <ArrowUpRight aria-hidden="true" />
+          </div>
         </Link>
       ))}
       {q.data?.length === 0 && <ChooseSession />}

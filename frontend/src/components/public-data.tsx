@@ -9,7 +9,7 @@ const resources = {
 } as const;
 export async function PublicData({ path, children }: { path: string; children: ReactNode }) {
   const client = new QueryClient();
-  const keys: Array<keyof typeof resources> = path === '/' ? ['activities', 'content'] : path === '/experiences' ? ['activities'] : ['/contact', '/venue'].includes(path) ? ['venue'] : path === '/faq' ? ['content'] : [];
+  const keys: Array<keyof typeof resources> = path === '/' ? ['activities', 'content'] : path === '/gallery' ? ['activities'] : ['/contact', '/venue'].includes(path) ? ['venue'] : path === '/faq' ? ['content'] : [];
   // Server rendering has no browser origin; fetch the anonymous upstream directly.
   const backend = process.env.API_PROXY_TARGET || (process.env.NODE_ENV === 'production'
     ? 'https://the-firing-pin-backend.vercel.app' : 'http://localhost:4000');

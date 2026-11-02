@@ -36,7 +36,7 @@ export function Home() {
         <div className="hero-layout container">
           <div className="hero-copy">
             <span className="hero-kicker">
-              <span /> INDOOR SHOOTING EXPERIENCES
+              <span /> INDOOR AIRSOFT SHOOTING
             </span>
             <h1>
               Take Aim.
@@ -44,7 +44,7 @@ export function Home() {
               <span>Feel the Thrill.</span>
             </h1>
             <p>
-              Enjoy target shooting with instructor guidance.
+              Enjoy target shooting with instructor guidance.{" "}
               <br />
               Choose your activity, book a slot, and take aim.
             </p>
@@ -52,8 +52,8 @@ export function Home() {
               <Button onClick={show}>
                 Book a Slot <ArrowUpRight size={18} />
               </Button>
-              <Link className="explore-link" href="/experiences">
-                View Experiences <ArrowRight size={17} />
+              <Link className="explore-link" href="/gallery">
+                View Gallery <ArrowRight size={17} />
               </Link>
             </div>
             <div className="hero-assurance">
@@ -122,8 +122,8 @@ export function Home() {
             <h2>One arena. Endless ways to play.</h2>
             <p>Choose your challenge. We’ll take care of the rest.</p>
           </div>
-          <Link className="text-link" href="/experiences">
-            View all experiences <ArrowUpRight size={17} />
+          <Link className="text-link" href="/gallery">
+            View gallery <ArrowUpRight size={17} />
           </Link>
         </div>
         <ActivityCards />

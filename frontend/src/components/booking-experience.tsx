@@ -82,13 +82,16 @@ function OrderSummary({ checkout = false }: { checkout?: boolean }) {
       {q.data && (
         <>
           <div className="order-line">
-            <span>Subtotal</span>
+            <span>Subtotal <span style={{ color: "var(--accent)" }}>(Applied discount)</span></span>
             <span>{money(q.data.subtotal)}</span>
           </div>
           <div className="order-line">
             <span>Service charge</span>
             <span>{money(q.data.serviceCharge)}</span>
           </div>
+          {q.data.tax > 0 && (
+            <div className="order-line"><span>Tax</span><span>{money(q.data.tax)}</span></div>
+          )}
           <div className="order-line total">
             <span>Total</span>
             <span>{money(q.data.totalAmount)}</span>
@@ -419,12 +422,6 @@ export function Checkout() {
               {form.formState.errors.acceptTerms.message}
             </p>
           )}
-          <label className="checkbox">
-            <input type="checkbox" {...form.register("marketingConsent")} />
-            <span>
-              Keep me updated about new experiences and offers (optional).
-            </span>
-          </label>
           <div className="notice" role="status">
             {config.isPending
               ? "Loading secure checkout?"

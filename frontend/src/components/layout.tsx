@@ -8,12 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { calendarOptions, currentBookingMonth } from "@/lib/availability";
 import {
+  ArrowRight,
   ArrowUpRight,
   Menu,
   X,
   ShieldCheck,
-  ArrowRight,
   Ticket,
   CircleUserRound,
   ChevronDown,
@@ -38,6 +39,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    function closeMenu(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenu(false);
+        headerRef.current?.querySelector<HTMLButtonElement>(".mobile-menu")?.focus();
+      }
+    }
+    if (menu) document.addEventListener("keydown", closeMenu);
+    return () => document.removeEventListener("keydown", closeMenu);
+  }, [menu]);
+  useEffect(() => {
     function closeOutsideAccount(event: PointerEvent) {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -50,8 +61,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   const show = useBooking((s) => s.show);
   const bookingOpen = useBooking((s) => s.open);
+  const mobileBookingVisible = !["/login", "/register", "/forgot-password", "/reset-password", "/booking", "/checkout"].includes(path);
   const auth = useCurrentUser();
   const client = useQueryClient();
+  useEffect(() => {
+    if (!auth.data?.fullName) return;
+    void client.prefetchQuery(calendarOptions(currentBookingMonth()));
+    void import("./booking-dialog").catch(() => {
+      // The dynamic component can retry loading when the customer opens it.
+    });
+  }, [auth.data?.fullName, client]);
   const [logoutError, setLogoutError] = useState("");
   async function logout() {
     try {
@@ -76,7 +95,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="header-account-panel">
           <span className="account-panel-label">YOUR ACCOUNT</span>
           <strong>{auth.data.fullName}</strong>
-          <span className="account-panel-email">{auth.data.email}</span>
+          {auth.data.phone && <span className="account-panel-phone">{auth.data.phone}</span>}
+          {auth.data.email && <span className="account-panel-email">{auth.data.email}</span>}
           <button type="button" onClick={logout}><LogOut size={15} aria-hidden="true" /> Log out</button>
         </div>
       </details>
@@ -99,12 +119,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="nav-inner">
           <Logo />
           <nav
+            id="main-navigation"
             aria-label="Main navigation"
             className={menu ? "nav-links expanded" : "nav-links"}
           >
             {[
               ["/", "Home"],
-              ["/experiences", "Experiences"],
+              ["/gallery", "Gallery"],
               ["/about", "About"],
               ["/contact", "Contact"],
             ].map(([href, label]) => (
@@ -123,13 +144,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="nav-actions">
             <div className="account-links">{accountLinks}</div>
-            <Button onClick={show}>
+            <Button onClick={() => { setMenu(false); show(); }}>
               Book Now <ArrowUpRight size={16} />
             </Button>
             <button
               className="icon-button mobile-menu"
               aria-label="Toggle menu"
               aria-expanded={menu}
+              aria-controls="main-navigation"
               onClick={() => setMenu(!menu)}
             >
               {menu ? <X /> : <Menu />}
@@ -143,7 +165,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </p>
       )}
       <main>{children}</main>
-      <footer>
+      <footer className={mobileBookingVisible ? "mobile-booking-space" : undefined}>
         <div className="footer-top">
           <div>
             <Logo showText={false} />
@@ -155,7 +177,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <h4>Explore</h4>
-            <Link href="/experiences">Our experiences</Link>
+            <Link href="/gallery">Gallery</Link>
             <Link href="/about">About us</Link>
           </div>
           <div>
@@ -187,14 +209,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span>Made for the moment.</span>
         </div>
       </footer>
-      {!["/login", "/register", "/forgot-password", "/reset-password"].includes(
-        path,
-      ) && (
-        <div className="mobile-book">
-          <span>YOUR NEXT ADRENALINE FIX</span>
-          <Button onClick={show}>
-            Book a Slot <ArrowRight size={16} />
-          </Button>
+      {mobileBookingVisible && !menu && !bookingOpen && (
+        <div className="mobile-booking-bar">
+          <span>Ready for your next session?</span>
+          <Button onClick={show}>Book a Slot <ArrowRight size={18} aria-hidden="true" /></Button>
         </div>
       )}
       {bookingOpen && <BookingDialog />}

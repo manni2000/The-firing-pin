@@ -1,7 +1,7 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
@@ -19,15 +19,11 @@ import { Button } from "./ui/button";
 import { resolveSession } from "@/lib/session-selection";
 import { useCurrentUser } from "@/lib/auth";
 import { authDestination } from "./booking-access";
-function currentBookingMonth(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit",
-  }).formatToParts(now);
-  return `${parts.find(part => part.type === "year")!.value}-${parts.find(part => part.type === "month")!.value}`;
-}
+import { calendarOptions, currentBookingMonth } from "@/lib/availability";
 export function BookingDialog() {
   const b = useBooking();
   const router = useRouter();
+  const client = useQueryClient();
   const auth = useCurrentUser();
   const signedIn = !!auth.data?.fullName;
   useEffect(() => {
@@ -71,13 +67,15 @@ export function BookingDialog() {
     };
   }, [b.open]);
   const calendar = useQuery({
-    queryKey: ["calendar", month],
-    queryFn: () => api<any[]>("/availability/calendar?month=" + month),
+    ...calendarOptions(month),
     enabled: b.open && signedIn,
   });
   const slots = useQuery({
     queryKey: ["slots", b.date],
-    queryFn: () => api<any[]>("/availability/slots?date=" + b.date),
+    queryFn: ({ signal }) => api<any[]>("/availability/slots?date=" + b.date, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    }),
+    retry: false,
     enabled: b.open && signedIn && !!b.date,
     refetchInterval: 15000,
     refetchOnMount: "always",
@@ -123,6 +121,11 @@ export function BookingDialog() {
     d.setMonth(d.getMonth() + n);
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   };
+  const preloadMonth = (n: number) => {
+    const date = new Date(first);
+    date.setMonth(date.getMonth() + n);
+    void client.prefetchQuery(calendarOptions(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`));
+  };
   return (
     <Dialog.Root
       open={b.open && signedIn}
@@ -156,6 +159,8 @@ export function BookingDialog() {
                   <button
                     className="icon-button"
                     onClick={() => move(-1)}
+                    onMouseEnter={() => preloadMonth(-1)}
+                    onFocus={() => preloadMonth(-1)}
                     aria-label="Previous month"
                   >
                     <ChevronLeft size={18} />
@@ -163,6 +168,8 @@ export function BookingDialog() {
                   <button
                     className="icon-button"
                     onClick={() => move(1)}
+                    onMouseEnter={() => preloadMonth(1)}
+                    onFocus={() => preloadMonth(1)}
                     aria-label="Next month"
                   >
                     <ChevronRight size={18} />
@@ -199,11 +206,11 @@ export function BookingDialog() {
                 })}
               </div>
               {calendar.isLoading && (
-                <p className="muted">Checking live availability…</p>
+                <p className="muted" role="status">Checking live availability…</p>
               )}
               {calendar.isError && (
                 <div className="notice error">
-                  Availability is temporarily unavailable.{" "}
+                  We couldn’t load availability. Please try again.{" "}
                   <button onClick={() => calendar.refetch()}>Try again</button>
                 </div>
               )}
@@ -238,9 +245,7 @@ export function BookingDialog() {
                       }}
                     >
                       {time(s.start)} – {time(s.end)} IST
-                      <small>
-                        {s.remaining <= 0 ? "Fully booked" : null}
-                      </small>
+                      {s.remaining <= 0 && <small>Fully booked</small>}
                     </button>
                   ))
                 )}
@@ -249,7 +254,10 @@ export function BookingDialog() {
                 <p>No sessions available for this date.</p>
               )}
               {slots.isError && (
-                <p className="error">Unable to load sessions.</p>
+                <p className="error" role="alert">
+                  Unable to load sessions.{" "}
+                  <button onClick={() => slots.refetch()}>Try again</button>
+                </p>
               )}
               <div className="participant-control">
                 <span>Participants</span>
@@ -283,9 +291,9 @@ export function BookingDialog() {
                   {selectionNotice}
                 </p>
               )}
-              <p className="small muted">
-                <ShieldCheck size={14} /> Your session includes an
-                instructor-led safety briefing.
+              <p className="session-safety-note">
+                <ShieldCheck size={16} aria-hidden="true" />
+                <span>Your session includes an instructor-led safety briefing.</span>
               </p>
             </div>
           </div>

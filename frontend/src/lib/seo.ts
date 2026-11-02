@@ -7,7 +7,7 @@ export const siteUrl = configuredSiteUrl.origin;
 export const allowIndexing = process.env.SITE_NOINDEX !== 'true' && process.env.VERCEL_ENV !== 'preview';
 export const publicPages = {
   '/': { title: 'The Firing Pin - Siliguri, India', description: 'Visit The Firing Pin at Savin Kingdom, Siliguri for instructor-guided gel blaster, PCP air rifle and CO₂ experiences. Explore activities and book a slot.' },
-  '/experiences': { title: 'Shooting Experiences & Prices in Siliguri', description: 'Explore M4 VIPER BLACK GEL BLASTERs, PCP air rifles, CO₂ air pistols and combo experiences at The Firing Pin in Siliguri. View current prices and book your session.' },
+  '/gallery': { title: 'Shooting Gallery & Prices in Siliguri', description: 'Browse the gallery of gel blasters, PCP air rifles, CO₂ air pistols and shooting activities at The Firing Pin in Siliguri. View prices and book your session.' },
   '/about': { title: 'About Our Shooting Experiences in Siliguri', description: 'Meet The Firing Pin in Siliguri: beginner-friendly target shooting, one-hour experiences and instructor guidance. Learn about our activities and safety equipment.' },
   '/venue': { title: 'Shooting Arena at Savin Kingdom, Siliguri', description: 'Find The Firing Pin at Savin Kingdom, Darjeeling More, Dagapur, Siliguri. View venue information and plan your instructor-supervised shooting experience.' },
   '/contact': { title: 'Contact & Directions in Siliguri', description: 'Contact The Firing Pin at Savin Kingdom, Siliguri. Call +91 99321 84979, email our team or get directions for bookings, group visits and venue enquiries.' },

@@ -16,6 +16,9 @@ import {
 } from "../models.js";
 import { env } from "../config.js";
 import { confirmationEmail } from "./confirmation-email.js";
+import { buildCalendar, SESSION_HOURS } from "./calendar.js";
+import { calculateTotal } from "./pricing.js";
+export { calculateTotal } from "./pricing.js";
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -57,7 +60,7 @@ export async function slotsFor(date: string) {
   // Availability must release abandoned holds even when no new booking is submitted.
   await expireHolds(date);
   const out = [];
-  for (const [startHour, endHour] of [[11, 14], [15, 18], [18, 20]]) {
+  for (const [startHour, endHour] of SESSION_HOURS) {
     const min = startHour * 60;
     const start = new Date(
       date +
@@ -103,20 +106,16 @@ export async function slotsFor(date: string) {
   }
   return out;
 }
-export function calculateTotal(
-  items: Array<{ price: number; quantity: number }>,
-  taxRate: number,
-  fee: number,
-) {
-  const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
-  const tax = Math.round((subtotal * taxRate) / 100);
-  return {
-    subtotal,
-    discount: 0,
-    tax,
-    serviceCharge: fee,
-    totalAmount: subtotal + tax + fee,
-  };
+export async function calendarFor(month: string) {
+  const range = { $gte: month + "-01", $lte: month + "-31" };
+  const now = new Date();
+  const [configuration, slots, expired, minimum] = await Promise.all([
+    settings(),
+    Slot.find({ date: range }).select("date start end reserved reservedBookings blocked").lean(),
+    Booking.find({ date: range, bookingStatus: "hold", holdExpiresAt: { $lte: now } }).select("slotId participantCount bookingCapacityCounted").lean(),
+    Activity.findOne({ isActive: true }).sort({ basePrice: 1 }).select("basePrice"),
+  ]);
+  return buildCalendar(month, configuration.toObject() as any, slots as any, expired as any, minimum?.get("basePrice") ?? null, now);
 }
 export async function quote(
   items: Array<{ activityId: string; quantity: number }>,
@@ -259,7 +258,7 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
           bookingCapacityCounted: true,
           activities: q.activities.map(({ equipmentCapacity, ...a }) => a),
           subtotal: q.subtotal,
-          discount: 0,
+          discount: q.discount,
           tax: q.tax,
           serviceCharge: q.serviceCharge,
           totalAmount: q.totalAmount,

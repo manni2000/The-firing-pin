@@ -39,6 +39,7 @@ import {
   createHold,
   quote,
   slotsFor,
+  calendarFor,
   settings,
   hash,
   confirmPayment,
@@ -216,23 +217,7 @@ api.get("/availability/calendar", async (req, res) => {
     .string()
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .parse(req.query.month);
-  const days = new Date(
-    Number(month.slice(0, 4)),
-    Number(month.slice(5)),
-    0,
-  ).getDate();
-  const min = await Activity.findOne({ isActive: true }).sort({ basePrice: 1 });
-  const result = [];
-  for (let i = 1; i <= days; i++) {
-    const date = month + "-" + String(i).padStart(2, "0");
-    const slots = await slotsFor(date);
-    result.push({
-      date,
-      available: slots.some((s) => s.remaining > 0),
-      startingPrice: min?.get("basePrice") ?? null,
-    });
-  }
-  res.json({ data: result });
+  res.json({ data: await calendarFor(month) });
 });
 api.post("/availability/quote", async (req, res) => {
   const v = holdSchema

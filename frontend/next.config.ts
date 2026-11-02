@@ -12,6 +12,7 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
+      ['/experiences', '/gallery'],
       ['/legal', '/privacy-policy'],
       ['/cookie-policy', '/privacy-policy'],
       ['/grievance-policy', '/privacy-policy'],
