@@ -1,4 +1,5 @@
 "use client";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { bookingSession } from "@/lib/booking-session";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -52,6 +53,8 @@ function useQuote() {
   });
 }
 function OrderSummary({ checkout = false }: { checkout?: boolean }) {
+  const b = useBooking();
+  const availability = useBookingAvailability();
   const q = useQuote();
   const visual = getPlacement("booking");
   return (
@@ -101,13 +104,13 @@ function OrderSummary({ checkout = false }: { checkout?: boolean }) {
       {q.isFetching && <p>Updating your quote…</p>}
       {q.isError && <p className="error">{q.error.message}</p>}
       {!checkout && (
-        <Button asChild disabled={!q.data}>
-          {q.data ? (
+        <Button asChild disabled={!q.data || availability.disabled || availability.dateClosed(b.date)}>
+          {q.data && !availability.disabled && !availability.dateClosed(b.date) ? (
             <Link href="/checkout">
               Continue to checkout <ArrowRight size={16} />
             </Link>
           ) : (
-            <span>Select an activity</span>
+            <span>{availability.closed ? "Bookings closed" : availability.dateClosed(b.date) ? "Choose an open booking day" : "Select an activity"}</span>
           )}
         </Button>
       )}
@@ -192,6 +195,7 @@ export function ActivitySelection() {
   );
 }
 export function ChooseSession() {
+  const availability = useBookingAvailability();
   const show = useBooking((s) => s.show);
   return (
     <div className="empty">
@@ -201,7 +205,7 @@ export function ChooseSession() {
       />
       <h2>First, pick your moment.</h2>
       <p>Choose a date and available time before selecting your experiences.</p>
-      <Button onClick={show}>
+      <Button disabled={availability.disabled} onClick={show}>
         Choose a session <ArrowRight size={16} />
       </Button>
     </div>
@@ -217,6 +221,7 @@ const checkoutSchema = z.object({
   marketingConsent: z.boolean(),
 });
 export function Checkout() {
+  const availability = useBookingAvailability();
   const queryClient = useQueryClient();
   const b = useBooking();
   const auth = useCurrentUser();
@@ -224,10 +229,7 @@ export function Checkout() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [hold, setHold] = useState<any>(null);
-  const config = useQuery({
-    queryKey: ["config"],
-    queryFn: () => api<any>("/config"),
-  });
+  const config = availability;
   const form = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
@@ -251,6 +253,7 @@ export function Checkout() {
     setBusy(true);
     setError("");
     try {
+      if (availability.disabled || availability.dateClosed(b.date)) throw new Error("Bookings are closed for this date. Please choose another session.");
       if (!config.data?.paymentEnabled)
         throw new Error(
           "We couldn?t connect to online checkout. Please refresh and try again.",
@@ -358,6 +361,7 @@ export function Checkout() {
       <div className="checkout-layout">
         <form className="panel" onSubmit={form.handleSubmit(pay)}>
           <h2>Your details</h2>
+          {availability.dateClosed(b.date) && <p className="notice" role="status">Bookings are closed for this date. Please choose an available session.</p>}
           {!auth.data && (
             <p className="small" style={{ marginBottom: 20 }}>
               Have an account?{" "}
@@ -436,7 +440,7 @@ export function Checkout() {
           )}
           <Button
             type="submit"
-            disabled={busy || !config.data?.paymentEnabled}
+            disabled={busy || availability.disabled || availability.dateClosed(b.date) || !config.data?.paymentEnabled}
             style={{ width: "100%", marginTop: 25 }}
           >
             {busy ? "Securing your experience…" : "Pay securely & book"}{" "}

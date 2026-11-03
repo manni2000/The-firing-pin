@@ -21,6 +21,7 @@ import {
   Download,
 } from "lucide-react";
 import { api, API, money, time, dateLabel, ApiError } from "@/lib/api";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
 import { ActivityCards } from "./activity-cards";
 import { Button } from "./ui/button";
@@ -228,6 +229,7 @@ function Venue({ contact }: { contact: boolean }) {
     queryFn: () => api<any[]>("/venues"),
   });
   const show = useBooking((s) => s.show);
+  const bookingAvailability = useBookingAvailability();
   const v = data?.[0];
   if (contact) {
     const address = v?.address || venueContact.address;
@@ -325,7 +327,7 @@ function Venue({ contact }: { contact: boolean }) {
             confirmed by the venue. Individual booking times appear in the
             booking calendar.
           </p>
-          <Button onClick={show} style={{ marginTop: 25 }}>
+          <Button disabled={bookingAvailability.disabled} onClick={show} style={{ marginTop: 25 }}>
             Find a session <ArrowRight size={17} />
           </Button>
         </div>}
@@ -415,6 +417,7 @@ function Success() {
 function BookingDetail({ id }: { id: string }) {
   const resetBooking = useBooking((s) => s.resetBooking);
   const showBooking = useBooking((s) => s.show);
+  const bookingAvailability = useBookingAvailability();
   const [access, setAccess] = useState<string | undefined>(undefined);
   useEffect(() => {
     const saved = bookingSession.getItem("tfp-booking");
@@ -555,6 +558,7 @@ function BookingDetail({ id }: { id: string }) {
             </Button>
             <Button
               variant="outline"
+              disabled={bookingAvailability.disabled}
               onClick={() => {
                 resetBooking();
                 showBooking();

@@ -14,6 +14,7 @@ import {
   Target,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
 import { assetUrl, getPlacement } from "@/lib/media";
@@ -23,6 +24,7 @@ import { ReviewForm } from "./review-form";
 import { faqsFor } from "@/lib/faqs";
 export function Home() {
   const show = useBooking((s) => s.show);
+  const bookingAvailability = useBookingAvailability();
   const experience = getPlacement("experience");
   const { data: content } = useQuery({
     queryKey: ["content"],
@@ -49,7 +51,7 @@ export function Home() {
               Choose your activity, book a slot, and take aim.
             </p>
             <div className="hero-actions">
-              <Button onClick={show}>
+              <Button disabled={bookingAvailability.disabled} onClick={show}>
                 Book a Slot <ArrowUpRight size={18} />
               </Button>
               <Link className="explore-link" href="/gallery">
@@ -306,8 +308,8 @@ export function Home() {
             <br />
             Feel the thrill.
           </h2>
-          <Button onClick={show}>
-            Book Now <ArrowUpRight size={16} />
+          <Button disabled={bookingAvailability.disabled} onClick={show}>
+            {bookingAvailability.closed ? "Bookings closed" : "Book Now"} <ArrowUpRight size={16} />
           </Button>
           <p>Step up. Take aim. Make it count.</p>
         </div>

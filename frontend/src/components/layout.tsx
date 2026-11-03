@@ -20,6 +20,7 @@ import {
   ChevronDown,
   LogOut,
 } from "lucide-react";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
 const BookingDialog = dynamic(() => import("./booking-dialog").then(module => module.BookingDialog), { ssr: false });
@@ -60,6 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("pointerdown", closeOutsideAccount);
   }, []);
   const show = useBooking((s) => s.show);
+  const bookingAvailability = useBookingAvailability();
   const bookingOpen = useBooking((s) => s.open);
   const mobileBookingVisible = !["/login", "/register", "/forgot-password", "/reset-password", "/booking", "/checkout"].includes(path);
   const auth = useCurrentUser();
@@ -144,8 +146,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="nav-actions">
             <div className="account-links">{accountLinks}</div>
-            <Button onClick={() => { setMenu(false); show(); }}>
-              Book Now <ArrowUpRight size={16} />
+            <Button disabled={bookingAvailability.disabled} onClick={() => { setMenu(false); show(); }}>
+              {bookingAvailability.closed ? "Bookings closed" : "Book Now"} <ArrowUpRight size={16} />
             </Button>
             <button
               className="icon-button mobile-menu"
@@ -189,7 +191,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="footer-cta">
             <span className="eyebrow">MAKE YOUR NEXT SHOT COUNT</span>
-            <button onClick={show}>
+            <button disabled={bookingAvailability.disabled} onClick={show}>
               Step up to the line. <ArrowUpRight />
             </button>
             <span>
@@ -212,7 +214,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {mobileBookingVisible && !menu && !bookingOpen && (
         <div className="mobile-booking-bar">
           <span>Ready for your next session?</span>
-          <Button onClick={show}>Book a Slot <ArrowRight size={18} aria-hidden="true" /></Button>
+          <Button disabled={bookingAvailability.disabled} onClick={show}>Book a Slot <ArrowRight size={18} aria-hidden="true" /></Button>
         </div>
       )}
       {bookingOpen && <BookingDialog />}

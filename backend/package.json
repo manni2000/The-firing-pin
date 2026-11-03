@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:booking-controls": "tsx --test tests/booking-controls.test.ts",
     "test:availability": "tsx --test tests/calendar.test.ts tests/calendar.integration.test.ts",
     "migrate:customer-auth": "tsx migrate-customer-auth.ts",
     "test:auth": "tsx tests/auth-check.ts",

@@ -13,6 +13,7 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
 import { api, time, dateLabel, ApiError } from "@/lib/api";
 import { Button } from "./ui/button";
@@ -22,6 +23,7 @@ import { authDestination } from "./booking-access";
 import { calendarOptions, currentBookingMonth } from "@/lib/availability";
 export function BookingDialog() {
   const b = useBooking();
+  const availability = useBookingAvailability();
   const router = useRouter();
   const client = useQueryClient();
   const auth = useCurrentUser();
@@ -109,6 +111,8 @@ export function BookingDialog() {
   const insufficientCapacity =
     !!selectedSlot && selectedSlot.remaining < b.participants;
   const canProceed =
+    !availability.disabled &&
+    !availability.dateClosed(b.date) &&
     slots.isSuccess &&
     !slots.isFetching &&
     !!selectedSlot &&
@@ -146,6 +150,7 @@ export function BookingDialog() {
               <X />
             </Dialog.Close>
           </div>
+          {availability.closed && <p className="notice" role="status">Bookings are currently closed. Please check back later.</p>}
           <div className="booking-grid">
             <div className="calendar">
               <div className="month-title">
@@ -193,7 +198,7 @@ export function BookingDialog() {
                       className={
                         "calendar-day " + (date === b.date ? "selected" : "")
                       }
-                      disabled={!entry?.available}
+                      disabled={availability.disabled || availability.dateClosed(date) || !entry?.available}
                       aria-pressed={date === b.date}
                       aria-label={`${dateLabel(date)}${!entry?.available ? ', unavailable' : ''}`}
                       key={date}
@@ -236,7 +241,7 @@ export function BookingDialog() {
                   slots.data?.map((s) => (
                     <button
                       key={s._id}
-                      disabled={s.remaining < b.participants}
+                      disabled={availability.disabled || availability.dateClosed(b.date) || s.remaining < b.participants}
                       className={
                         "slot " +
                         (selectedSlot?._id === s._id ? "selected" : "")

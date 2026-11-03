@@ -878,3 +878,39 @@ td:has(.row-actions) { position: sticky; right: 0; background: var(--surface); b
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none; }
 }
+
+/* Schedule editor: focused booking controls with comfortable touch targets. */
+.schedule-editor { width: min(100%, 680px); }
+.schedule-fields { display: grid; gap: 24px; margin: 24px 0; }
+.schedule-fields small { display: block; color: var(--muted); line-height: 1.6; font-size: 12px; }
+.schedule-fields p { margin: 0 0 14px; font-size: 13px; line-height: 1.6; }
+.schedule-status { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.schedule-status strong { display: block; margin-bottom: 5px; color: var(--gold); font-size: 16px; }
+.schedule-fields input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: 0 0 20px; accent-color: var(--gold); }
+.schedule-status input[type="checkbox"] { margin-top: 2px; }
+.schedule-days { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.schedule-days legend { padding: 0 6px; }
+.schedule-days legend small { display: inline; }
+.schedule-days > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.schedule-days label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 13px; }
+.schedule-days label:has(input:checked) { background: #d6ad6014; border-color: var(--gold); }
+.schedule-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.schedule-limits > label, .schedule-date-entry > label { min-width: 0; font-size: 13px; }
+.schedule-fields input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; }
+.schedule-limits small { margin-top: 6px; }
+.schedule-blocked h3 { font-size: 15px; margin: 0 0 8px; }
+.schedule-date-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 14px; }
+.schedule-fields button { min-height: 44px; }
+.schedule-blocked ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.schedule-blocked li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding: 4px 0; }
+.schedule-editor .dialog-footer { position: sticky; bottom: calc(-1 * var(--editor-padding, 30px)); background: var(--surface); padding: 14px 0 max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); z-index: 1; }
+@media (max-width: 600px) {
+  .schedule-fields { gap: 20px; }
+  .schedule-days > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule-status, .schedule-days { padding: 12px; }
+  .schedule-limits { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .schedule-editor .dialog-footer button { min-height: 48px; }
+}
+@media (max-width: 359px) {
+  .schedule-days > div, .schedule-date-entry { grid-template-columns: minmax(0, 1fr); }
+}

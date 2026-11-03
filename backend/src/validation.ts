@@ -53,6 +53,7 @@ export const settingsSchema = z
     horizon: z.number().int().min(1).max(365),
     cutoffMinutes: z.number().int().min(0).max(1440),
     holdMinutes: z.number().int().min(1).max(30),
+    bookingEnabled: z.boolean().optional(),
     closedWeekdays: z.array(z.number().int().min(0).max(6)),
     blockedDates: z.array(dateSchema),
     taxRate: z.number().min(0).max(100),

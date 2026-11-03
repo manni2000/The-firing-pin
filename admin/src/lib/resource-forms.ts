@@ -4,7 +4,7 @@ export const formDefaults: Record<string, Record<string, any>> = {
   customers: { fullName: '', phone: '', isActive: true },
   content: { slug: '', title: '', body: '', kind: 'page' },
   legal: { slug: '', title: '', body: '', kind: 'legal', effectiveDate: '' },
-  schedule: { openHour: 13, closeHour: 21, duration: 60, buffer: 0, capacity: 12, bookingLimit: 0, horizon: 60, cutoffMinutes: 30, holdMinutes: 10, closedWeekdays: [], blockedDates: [], taxRate: 0, serviceCharge: 0 },
+  schedule: { bookingEnabled: true, openHour: 13, closeHour: 21, duration: 60, buffer: 0, capacity: 12, bookingLimit: 0, horizon: 60, cutoffMinutes: 30, holdMinutes: 10, closedWeekdays: [], blockedDates: [], taxRate: 0, serviceCharge: 0 },
   settings: { name: 'The Firing Pin', slug: 'the-firing-pin', description: '', address: '', contactPerson: '', contact: '', email: '', mapUrl: '', facilities: [], timezone: 'Asia/Kolkata' },
 };
 export const resourceLabels: Record<string, string> = { bookings: 'booking contact', activities: 'experience', customers: 'customer', content: 'content', legal: 'policy', schedule: 'schedule', settings: 'venue' };
@@ -12,7 +12,7 @@ export const resourceHelp: Record<string, string> = {
   bookings: 'Create paid walk-in bookings or open a reservation to download tickets, resend confirmation or cancel.',
   activities: 'Edit the title, price and description of the Pick Your Adrenaline cards on the homepage and Gallery. Saved changes appear on the website within a minute. Archive an experience to hide it and stop new bookings.',
   customers: 'Add customer profiles, update contact details and manage account access.',
-  schedule: 'Set operating hours, session capacity, booking limits and closed dates. Existing reservations are retained.',
+  schedule: 'Open or close bookings, select booking open days, and set session capacity, booking limits and blocked dates (YYYY-MM-DD). Existing reservations are retained.',
   payments: 'Payment records are retained for reconciliation. View a record for its provider references and booking.',
   refunds: 'Open a request to review, approve, reject or reconcile it with the payment provider.',
   content: 'Manage website pages and FAQs using the content editor.',

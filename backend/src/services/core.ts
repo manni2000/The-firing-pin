@@ -43,12 +43,20 @@ export const settings = async () => {
   if (!s) throw new ApiError(503, "Venue configuration is not available");
   return s;
 };
+export async function assertBookingOpen(date: string) {
+  const s = await settings();
+  if (s.get("bookingEnabled") === false)
+    throw new ApiError(409, "Bookings are currently closed. Please check back later.");
+  if (s.get("blockedDates").includes(date) || s.get("closedWeekdays").includes(new Date(date + "T12:00:00+05:30").getUTCDay()))
+    throw new ApiError(409, "Bookings are closed for this date. Please choose another day.");
+}
 export async function slotsFor(date: string) {
   const s = await settings();
   const day = new Date(date + "T00:00:00+05:30");
   const horizon = new Date(today() + "T00:00:00+05:30");
   horizon.setDate(horizon.getDate() + s.get("horizon"));
   if (
+    s.get("bookingEnabled") === false ||
     date < today() ||
     day > horizon ||
     s.get("blockedDates").includes(date) ||
@@ -190,6 +198,7 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
     throw new ApiError(409, "This request has already been submitted");
   const selected = await Slot.findById(input.slotId);
   if (!selected) throw new ApiError(404, "Slot not found");
+  await assertBookingOpen(selected.get("date"));
   const available = await slotsFor(selected.get("date"));
   if (!available.some((i) => String(i._id) === input.slotId && i.remaining >= input.participantCount))
     throw new ApiError(409, "Session is no longer available");

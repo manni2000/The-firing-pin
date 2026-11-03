@@ -1,4 +1,5 @@
 "use client";
+import { useBookingAvailability } from "@/lib/booking-availability";
 import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrentUser } from "@/lib/auth";
@@ -17,6 +18,7 @@ export function BookingAccess({
   children: React.ReactNode;
   destination: "/booking" | "/checkout";
 }) {
+  const availability = useBookingAvailability();
   const auth = useCurrentUser();
   const router = useRouter();
   const signedIn = !!auth.data?.fullName;
@@ -28,9 +30,10 @@ export function BookingAccess({
   const [retrySeconds,setRetrySeconds]=useState(0);
   useEffect(()=>{const update=()=>setRetrySeconds(Math.max(0,Math.ceil((retryAt-Date.now())/1000)));update();if(!retryAt)return;const timer=setInterval(update,1000);return()=>clearInterval(timer);},[retryAt]);
   useEffect(() => {
-    if (!auth.isPending && !signedIn && !unavailable)
+    if (!availability.disabled && !auth.isPending && !signedIn && !unavailable)
       router.replace(authDestination(destination, destination === "/booking"));
-  }, [auth.isPending, signedIn, unavailable, destination, router]);
+  }, [availability.disabled, auth.isPending, signedIn, unavailable, destination, router]);
+  if (availability.closed) return <div className="access-check" role="status"><h2>Bookings are currently closed.</h2><p>Please check back later for available sessions.</p></div>;
   if (signedIn) return <>{children}</>;
   return (
     <div className="access-check" role="status">

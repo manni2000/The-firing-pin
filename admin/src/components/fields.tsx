@@ -1,4 +1,5 @@
 "use client";
+import { ScheduleFields } from "./schedule-fields";
 import { formDefaults } from '@/lib/resource-forms';
 const label = (key: string) =>
   key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
@@ -11,6 +12,7 @@ export function Fields({
   onChange: (s: string) => void;
   resource?: string;
 }) {
+  if (resource === "schedule") return <ScheduleFields value={value} onChange={onChange} />;
   const data = JSON.parse(value);
   const isNumeric = (key: string) =>
     typeof formDefaults[resource ?? '']?.[key] === 'number' || ['weekendPrice', 'shotCount'].includes(key);
@@ -23,7 +25,7 @@ export function Fields({
     <div className="edit-fields">
       {Object.entries(data).map(([key, v]) =>
         key === 'closedWeekdays' ? (
-          <fieldset className="weekday-field" key={key}><legend>Closed weekdays</legend><div>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => <label className="toggle-field" key={day}><input type="checkbox" checked={(v as number[]).includes(index)} onChange={e => change(key, e.target.checked ? [...v as number[], index].sort() : (v as number[]).filter(value => value !== index))} />{day}</label>)}</div></fieldset>
+          <fieldset className="weekday-field" key={key}><legend>Booking open days (IST)</legend><p>Select the days customers can book. Unchecked days are closed. No days selected means all days are closed.</p><div>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => <label className="toggle-field" key={day}><input type="checkbox" checked={!(v as number[]).includes(index)} onChange={e => change(key, e.target.checked ? (v as number[]).filter(value => value !== index) : [...v as number[], index].sort())} />{day}</label>)}</div></fieldset>
         ) : key === 'kind' || key === 'timezone' ? (
           <label key={key}>{label(key)}
             <select value={String(v)} onChange={e => change(key, e.target.value)} disabled={resource === 'legal' || key === 'timezone'}>
@@ -37,7 +39,8 @@ export function Fields({
               checked={v}
               onChange={(e) => change(key, e.target.checked)}
             />
-            {label(key)}
+            {key === "bookingEnabled" ? (v ? "Bookings open" : "Bookings closed") : label(key)}
+            {key === "bookingEnabled" && <small>Turn off to pause new bookings and checkout on the website. Existing confirmed bookings remain valid.</small>}
           </label>
         ) : Array.isArray(v) ? (
           <label key={key}>

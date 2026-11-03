@@ -41,6 +41,7 @@ import {
   slotsFor,
   calendarFor,
   settings,
+  assertBookingOpen,
   hash,
   confirmPayment,
   ticketToken,
@@ -197,9 +198,13 @@ api.get("/content", async (_req, res) =>
   res.json({ data: await Content.find() }),
 );
 api.get("/config", async (_req, res) => {
+  const configuration = await settings();
+  res.set("Cache-Control", "no-store");
   res.json({
     data: {
       timezone: "Asia/Kolkata",
+      bookingEnabled: configuration.get("bookingEnabled") !== false,
+      closedWeekdays: configuration.get("closedWeekdays"),
       guestCheckout: false,
       authenticationRequired:true,
       paymentProvider: env.PAYMENT_PROVIDER,
@@ -263,6 +268,7 @@ api.get("/bookings/:id", async (req, res) => {
 });
 api.post("/bookings/:id/checkout", requireAuth, async (req, res) => {
   const b = await authorizedBooking(req);
+  await assertBookingOpen(b.get("date"));
   if (b.get("bookingStatus") !== "hold" || b.get("holdExpiresAt") < new Date())
     throw new ApiError(
       409,
