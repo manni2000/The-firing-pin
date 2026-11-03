@@ -467,7 +467,7 @@ function Resource({ resource, role }: { resource: string; role: string }) {
           />
         </label>
         <div>
-          {resource !== 'activities' && <button onClick={exportCsv} disabled={!q.data?.data?.length}>
+          {!['activities', 'schedule'].includes(resource) && <button onClick={exportCsv} disabled={!q.data?.data?.length}>
             <Download size={14} /> Export page CSV
           </button>}
           {resource === 'bookings' && ['superadmin', 'manager'].includes(role) && <button className="gold" onClick={() => setManual(true)}><Plus size={15} /> Add manual booking</button>}
@@ -653,7 +653,7 @@ function DataTable({
         <div className="row-actions">
           {onView && <button onClick={() => onView(info.row.original)}>{['bookings', 'refunds'].includes(resource) ? 'Manage' : 'View'}</button>}
           {onEdit && <button onClick={() => onEdit(info.row.original)}>Edit</button>}
-          {onRemove && (resource === 'content' || info.row.original.isActive) && <button className="danger" onClick={() => onRemove(info.row.original)}>{resource === 'content' ? 'Delete' : resource === 'customers' ? 'Deactivate' : 'Archive'}</button>}
+          {onRemove && (['content', 'customers'].includes(resource) || info.row.original.isActive) && <button className="danger" onClick={() => onRemove(info.row.original)}>{resource === 'content' ? 'Delete' : resource === 'customers' ? 'Deactivate' : 'Archive'}</button>}
         </div>
       ),
     });
