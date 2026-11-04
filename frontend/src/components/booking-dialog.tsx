@@ -150,7 +150,7 @@ export function BookingDialog() {
               <X />
             </Dialog.Close>
           </div>
-          {availability.closed && <p className="notice" role="status">Bookings are currently closed. Please check back later.</p>}
+          {availability.closed && <p className="notice" role="status">{availability.unavailableLabel}. Please check back later.</p>}
           <div className="booking-grid">
             <div className="calendar">
               <div className="month-title">

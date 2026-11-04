@@ -110,7 +110,7 @@ function OrderSummary({ checkout = false }: { checkout?: boolean }) {
               Continue to checkout <ArrowRight size={16} />
             </Link>
           ) : (
-            <span>{availability.closed ? "Bookings closed" : availability.dateClosed(b.date) ? "Choose an open booking day" : "Select an activity"}</span>
+            <span>{availability.closed ? availability.unavailableLabel : availability.dateClosed(b.date) ? "Choose an open booking day" : "Select an activity"}</span>
           )}
         </Button>
       )}

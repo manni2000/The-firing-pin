@@ -4,7 +4,7 @@ export const formDefaults: Record<string, Record<string, any>> = {
   customers: { fullName: '', phone: '', isActive: true },
   content: { slug: '', title: '', body: '', kind: 'page' },
   legal: { slug: '', title: '', body: '', kind: 'legal', effectiveDate: '' },
-  schedule: { bookingEnabled: true, openHour: 13, closeHour: 21, duration: 60, buffer: 0, capacity: 12, bookingLimit: 0, horizon: 60, cutoffMinutes: 30, holdMinutes: 10, closedWeekdays: [], blockedDates: [], taxRate: 0, serviceCharge: 0 },
+  schedule: { bookingEnabled: true, bookingComingSoon: false, openHour: 13, closeHour: 21, duration: 60, buffer: 0, capacity: 12, bookingLimit: 0, horizon: 60, cutoffMinutes: 30, holdMinutes: 10, closedWeekdays: [], blockedDates: [], taxRate: 0, serviceCharge: 0 },
   settings: { name: 'The Firing Pin', slug: 'the-firing-pin', description: '', address: '', contactPerson: '', contact: '', email: '', mapUrl: '', facilities: [], timezone: 'Asia/Kolkata' },
 };
 export const resourceLabels: Record<string, string> = { bookings: 'booking contact', activities: 'experience', customers: 'customer', content: 'content', legal: 'policy', schedule: 'schedule', settings: 'venue' };

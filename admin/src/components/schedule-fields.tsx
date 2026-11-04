@@ -12,6 +12,10 @@ export function ScheduleFields({ value, onChange }: { value: string; onChange: (
       <input type="checkbox" checked={data.bookingEnabled} onChange={event => change("bookingEnabled", event.target.checked)} />
       <span><strong>Bookings {data.bookingEnabled ? "open" : "closed"}</strong><small>Allow new bookings and checkout. Confirmed bookings stay valid.</small></span>
     </label>
+    <label className="schedule-status">
+      <input type="checkbox" checked={data.bookingComingSoon === true} onChange={event => change("bookingComingSoon", event.target.checked)} />
+      <span><strong>Booking Coming Soon</strong><small>Show ?Booking Coming Soon? on website booking buttons and pause new bookings. Turn off to restore the booking status above.</small></span>
+    </label>
     <fieldset className="schedule-days">
       <legend>Booking open days <small>(IST)</small></legend>
       <p>Select the days customers can book. Leave all unchecked to close every day.</p>

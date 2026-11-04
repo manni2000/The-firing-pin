@@ -204,6 +204,7 @@ api.get("/config", async (_req, res) => {
     data: {
       timezone: "Asia/Kolkata",
       bookingEnabled: configuration.get("bookingEnabled") !== false,
+      bookingComingSoon: configuration.get("bookingComingSoon") === true,
       closedWeekdays: configuration.get("closedWeekdays"),
       guestCheckout: false,
       authenticationRequired:true,

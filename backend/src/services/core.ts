@@ -45,6 +45,8 @@ export const settings = async () => {
 };
 export async function assertBookingOpen(date: string) {
   const s = await settings();
+  if (s.get("bookingComingSoon") === true)
+    throw new ApiError(409, "Booking Coming Soon. Please check back later.");
   if (s.get("bookingEnabled") === false)
     throw new ApiError(409, "Bookings are currently closed. Please check back later.");
   if (s.get("blockedDates").includes(date) || s.get("closedWeekdays").includes(new Date(date + "T12:00:00+05:30").getUTCDay()))
@@ -56,6 +58,7 @@ export async function slotsFor(date: string) {
   const horizon = new Date(today() + "T00:00:00+05:30");
   horizon.setDate(horizon.getDate() + s.get("horizon"));
   if (
+    s.get("bookingComingSoon") === true ||
     s.get("bookingEnabled") === false ||
     date < today() ||
     day > horizon ||

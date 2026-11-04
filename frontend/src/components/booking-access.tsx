@@ -33,7 +33,7 @@ export function BookingAccess({
     if (!availability.disabled && !auth.isPending && !signedIn && !unavailable)
       router.replace(authDestination(destination, destination === "/booking"));
   }, [availability.disabled, auth.isPending, signedIn, unavailable, destination, router]);
-  if (availability.closed) return <div className="access-check" role="status"><h2>Bookings are currently closed.</h2><p>Please check back later for available sessions.</p></div>;
+  if (availability.closed) return <div className="access-check" role="status"><h2>{availability.unavailableLabel}</h2><p>Please check back later for available sessions.</p></div>;
   if (signedIn) return <>{children}</>;
   return (
     <div className="access-check" role="status">

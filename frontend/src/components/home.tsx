@@ -52,7 +52,7 @@ export function Home() {
             </p>
             <div className="hero-actions">
               <Button disabled={bookingAvailability.disabled} onClick={show}>
-                Book a Slot <ArrowUpRight size={18} />
+                {bookingAvailability.closed ? bookingAvailability.unavailableLabel : "Book a Slot"} <ArrowUpRight size={18} />
               </Button>
               <Link className="explore-link" href="/gallery">
                 View Gallery <ArrowRight size={17} />
@@ -309,7 +309,7 @@ export function Home() {
             Feel the thrill.
           </h2>
           <Button disabled={bookingAvailability.disabled} onClick={show}>
-            {bookingAvailability.closed ? "Bookings closed" : "Book Now"} <ArrowUpRight size={16} />
+            {bookingAvailability.closed ? bookingAvailability.unavailableLabel : "Book Now"} <ArrowUpRight size={16} />
           </Button>
           <p>Step up. Take aim. Make it count.</p>
         </div>

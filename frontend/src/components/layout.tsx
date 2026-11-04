@@ -147,7 +147,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="nav-actions">
             <div className="account-links">{accountLinks}</div>
             <Button disabled={bookingAvailability.disabled} onClick={() => { setMenu(false); show(); }}>
-              {bookingAvailability.closed ? "Bookings closed" : "Book Now"} <ArrowUpRight size={16} />
+              {bookingAvailability.closed ? bookingAvailability.unavailableLabel : "Book Now"} <ArrowUpRight size={16} />
             </Button>
             <button
               className="icon-button mobile-menu"
@@ -192,7 +192,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="footer-cta">
             <span className="eyebrow">MAKE YOUR NEXT SHOT COUNT</span>
             <button disabled={bookingAvailability.disabled} onClick={show}>
-              Step up to the line. <ArrowUpRight />
+              {bookingAvailability.closed ? bookingAvailability.unavailableLabel : "Step up to the line."} <ArrowUpRight />
             </button>
             <span>
               <ShieldCheck size={16} /> Supervised. Focused. Unforgettable.
@@ -214,7 +214,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {mobileBookingVisible && !menu && !bookingOpen && (
         <div className="mobile-booking-bar">
           <span>Ready for your next session?</span>
-          <Button disabled={bookingAvailability.disabled} onClick={show}>Book a Slot <ArrowRight size={18} aria-hidden="true" /></Button>
+          <Button disabled={bookingAvailability.disabled} onClick={show}>{bookingAvailability.closed ? bookingAvailability.unavailableLabel : "Book a Slot"} <ArrowRight size={18} aria-hidden="true" /></Button>
         </div>
       )}
       {bookingOpen && <BookingDialog />}

@@ -400,7 +400,7 @@ function Resource({ resource, role }: { resource: string; role: string }) {
         "/admin/" + resource + (editing._id ? "/" + editing._id : ""),
         { method: editing._id ? "PUT" : "POST", body: JSON.stringify(data) },
       );
-      if (resource === 'schedule' && saved.data?.bookingEnabled !== data.bookingEnabled) {
+      if (resource === 'schedule' && (saved.data?.bookingEnabled !== data.bookingEnabled || saved.data?.bookingComingSoon !== data.bookingComingSoon)) {
         throw new Error('The booking status was not saved. Restart or update the backend and try again.');
       }
       await client.invalidateQueries({ queryKey: [resource] });
@@ -601,7 +601,7 @@ function DataTable({
             ? ["providerOrderId", "amount", "provider", "status"]
             : resource === "refunds"
               ? ["bookingId", "amount", "reason", "status"]
-              : resource === 'schedule' ? ['bookingEnabled', 'closedWeekdays', 'capacity', 'bookingLimit']
+              : resource === 'schedule' ? ['bookingEnabled', 'bookingComingSoon', 'closedWeekdays', 'capacity', 'bookingLimit']
               : resource === 'settings' ? ['name', 'contactPerson', 'contact', 'email', 'address']
               : resource === 'content' ? ['title', 'slug', 'kind', 'updatedAt']
               : resource === 'legal' ? ['title', 'slug', 'version', 'effectiveDate']
@@ -614,7 +614,7 @@ function DataTable({
                   .slice(0, 6);
   const columns: ColumnDef<any>[] = keys.map((key) => ({
     accessorKey: key,
-    header: ({ bookingEnabled: 'Bookings', closedWeekdays: 'Booking open days' } as Record<string, string>)[key] ?? (resource === 'activities' ? ({ name: 'Title', basePrice: 'Price (INR)' } as Record<string, string>)[key] : undefined) ?? ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
+    header: ({ bookingEnabled: 'Bookings', bookingComingSoon: 'Coming soon', closedWeekdays: 'Booking open days' } as Record<string, string>)[key] ?? (resource === 'activities' ? ({ name: 'Title', basePrice: 'Price (INR)' } as Record<string, string>)[key] : undefined) ?? ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
       .replace(/([A-Z])/g, " $1")
       .replace(/^./, (c) => c.toUpperCase()),
     cell: (info) => {

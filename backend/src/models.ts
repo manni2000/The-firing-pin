@@ -73,6 +73,7 @@ export const Settings = make("SiteSettings", {
   cutoffMinutes: { type: Number, min: 0, default: 30 },
   holdMinutes: { type: Number, min: 1, max: 30, default: 10 },
   bookingEnabled: { type: Boolean, default: true },
+  bookingComingSoon: { type: Boolean, default: false },
   closedWeekdays: [Number],
   blockedDates: [String],
   taxRate: { type: Number, min: 0, max: 100, default: 0 },

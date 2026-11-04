@@ -2,6 +2,7 @@ export const SESSION_HOURS = [[11, 14], [15, 18], [18, 20]] as const;
 
 type CalendarSettings = {
   bookingEnabled?: boolean;
+  bookingComingSoon?: boolean;
   horizon: number; cutoffMinutes: number; capacity: number; bookingLimit?: number;
   blockedDates: string[]; closedWeekdays: number[];
 };
@@ -34,7 +35,7 @@ export function buildCalendar(month: string, settings: CalendarSettings, slots: 
   return Array.from({ length: days }, (_, index) => {
     const date = `${month}-${String(index + 1).padStart(2, "0")}`;
     const day = new Date(date + "T00:00:00+05:30");
-    const closed = settings.bookingEnabled === false || date < today || day > horizon || settings.blockedDates.includes(date) || settings.closedWeekdays.includes(new Date(date + "T12:00:00+05:30").getUTCDay());
+    const closed = settings.bookingComingSoon === true || settings.bookingEnabled === false || date < today || day > horizon || settings.blockedDates.includes(date) || settings.closedWeekdays.includes(new Date(date + "T12:00:00+05:30").getUTCDay());
     const dailySlots = byDate.get(date) ?? [];
     const available = !closed && SESSION_HOURS.some(([startHour, endHour]) => {
       const start = new Date(`${date}T${startHour}:00:00+05:30`);
