@@ -159,10 +159,11 @@ app.use((req, _res, next) => {
 app.use(optionalAuth);
 const api = express.Router();
 app.use("/api/v1", api);
-// Explicit namespaces fail closed against older backends using shared cookies.
+// New clients use explicit namespaces. Older builds use the same scoped-cookie
+// handlers through /auth; legacy shared access/refresh cookies are never read.
 api.use("/auth/customer", auth);
 api.use("/auth/admin", auth);
-api.use("/auth", (_req, _res, next) => next(new ApiError(410, "Authentication API changed. Reload the updated application.")));
+api.use("/auth", auth);
 api.post("/reviews", rateLimit({
   windowMs: 15 * 60 * 1000, limit: 5,
   standardHeaders: "draft-8", legacyHeaders: false,
