@@ -49,6 +49,7 @@ export function RecordDetail({
     try {
       const r = await fetch(`${API}/tickets/${record._id}/download`, {
         credentials: "include",
+        headers: { "X-Session-Scope": "admin" },
       });
       if (!r.ok) throw new Error("Ticket is not available for this booking");
       const url = URL.createObjectURL(await r.blob());

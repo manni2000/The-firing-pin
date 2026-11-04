@@ -14,6 +14,12 @@ declare global {
     }
   }
 }
+type SessionScope = "admin" | "customer";
+const sessionScope = (req: Parameters<RequestHandler>[0]): SessionScope =>
+  req.get("X-Session-Scope") === "admin" ? "admin" : "customer";
+const sessionCookie = (scope: SessionScope, kind: "access" | "refresh") => `tfp_${scope}_${kind}`;
+const matchesScope = (role: string, scope: SessionScope) => (role === "customer") === (scope === "customer");
+
 const cookie = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
@@ -21,6 +27,7 @@ const cookie = {
   path: "/api/v1/auth",
 };
 async function issue(res: any, u: any, rememberMe = true) {
+  const scope: SessionScope = u.get("role") === "customer" ? "customer" : "admin";
   const refresh = token();
   u.set("refreshHash", hash(refresh));
   await u.save();
@@ -28,18 +35,20 @@ async function issue(res: any, u: any, rememberMe = true) {
     subject: u.id,
     expiresIn: "15m",
     issuer: "thefiringpin",
+    audience: scope,
   });
-  res.cookie("access", access, {
+  res.cookie(sessionCookie(scope, "access"), access, {
     ...cookie,
     path: "/api",
     ...(rememberMe ? { maxAge: 15 * 60000 } : {}),
   });
   res.cookie(
-    "refresh",
+    sessionCookie(scope, "refresh"),
     jwt.sign({ nonce: refresh, rememberMe, tokenVersion: u.get("tokenVersion") ?? 0 }, env.JWT_REFRESH_SECRET, {
       subject: u.id,
       expiresIn: rememberMe ? "30d" : "1d",
       issuer: "thefiringpin",
+      audience: scope,
     }),
     { ...cookie, ...(rememberMe ? { maxAge: 30 * 86400000 } : {}) },
   );
@@ -54,13 +63,16 @@ async function issue(res: any, u: any, rememberMe = true) {
   });
 }
 export const optionalAuth: RequestHandler = async (req, _res, next) => {
+  const scope = sessionScope(req);
   try {
-    if (req.cookies.access) {
-      const claims = jwt.verify(req.cookies.access, env.JWT_ACCESS_SECRET, {
+    const access = req.cookies[sessionCookie(scope, "access")];
+    if (access) {
+      const claims = jwt.verify(access, env.JWT_ACCESS_SECRET, {
         issuer: "thefiringpin",
+        audience: scope,
       }) as jwt.JwtPayload;
       const u = await User.findOne({ _id: claims.sub, isActive: true });
-      if (u && (claims.tokenVersion ?? 0) === (u.get("tokenVersion") ?? 0))
+      if (u && matchesScope(u.get("role"), scope) && (claims.tokenVersion ?? 0) === (u.get("tokenVersion") ?? 0))
         req.user = { id: u.id, role: u.get("role") };
     }
     next();
@@ -114,6 +126,7 @@ export const customerCredentials = z.object({
   rememberMe: z.boolean().default(true),
 });
 auth.post("/register", async (req, res) => {
+  if (sessionScope(req) !== "customer") throw new ApiError(403, "Use the customer website to register");
   const input = customerCredentials.parse(req.body);
   if (await User.exists({ phone: input.phone, role: 'customer' }))
     throw new ApiError(409, "An account with that phone number already exists. Please sign in.");
@@ -122,6 +135,8 @@ auth.post("/register", async (req, res) => {
 });
 auth.post("/login", async (req, res) => {
   const adminLogin = req.body?.email !== undefined && req.body?.phone === undefined && req.body?.fullName === undefined;
+  if (adminLogin !== (sessionScope(req) === "admin"))
+    throw new ApiError(403, "Use the correct sign-in page for this account");
   if (!adminLogin) {
     const input = customerCredentials.parse(req.body);
     const u = await User.findOne({ phone: input.phone, role: 'customer', isActive: true });
@@ -135,19 +150,20 @@ auth.post("/login", async (req, res) => {
     throw new ApiError(401, "Email or password is incorrect");
   await issue(res, u, v.rememberMe);
 });
-async function refreshUser(refreshCookie: string | undefined) {
+async function refreshUser(refreshCookie: string | undefined, scope: SessionScope) {
   if (!refreshCookie) return null;
   let c: jwt.JwtPayload;
   try {
     c = jwt.verify(refreshCookie, env.JWT_REFRESH_SECRET, {
       issuer: "thefiringpin",
+      audience: scope,
     }) as jwt.JwtPayload;
   } catch {
     return null;
   }
   const u = await User.findOneAndUpdate(
     {
-      _id: c.sub, isActive: true, refreshHash: hash(c.nonce),
+      _id: c.sub, isActive: true, role: scope === "customer" ? "customer" : { $ne: "customer" }, refreshHash: hash(c.nonce),
       tokenVersion: (c.tokenVersion ?? 0) === 0 ? { $in: [0, null] } : c.tokenVersion,
     },
     { $unset: { refreshHash: 1 } },
@@ -156,7 +172,7 @@ async function refreshUser(refreshCookie: string | undefined) {
   return u ? { user: u, rememberMe: c.rememberMe !== false } : null;
 }
 auth.post("/refresh", async (req, res) => {
-  const session = await refreshUser(req.cookies.refresh);
+  const session = await refreshUser(req.cookies[sessionCookie(sessionScope(req), "refresh")], sessionScope(req));
   if (!session) throw new ApiError(401, "Session expired");
   await issue(res, session.user, session.rememberMe);
 });
@@ -168,18 +184,21 @@ auth.get("/session", async (req, res) => {
     const user = await User.findById(req.user.id);
     return res.json({ data: user });
   }
-  const session = await refreshUser(req.cookies.refresh);
+  const session = await refreshUser(req.cookies[sessionCookie(sessionScope(req), "refresh")], sessionScope(req));
   if (session) return issue(res, session.user, session.rememberMe);
-  res.clearCookie("access", { ...cookie, path: "/api" })
-    .clearCookie("refresh", cookie)
+  res.clearCookie(sessionCookie(sessionScope(req), "access"), { ...cookie, path: "/api" })
+    .clearCookie(sessionCookie(sessionScope(req), "refresh"), cookie)
     .json({ data: null });
 });
 auth.post("/logout", async (req, res) => {
+  const scope = sessionScope(req);
+  const refreshCookie = req.cookies[sessionCookie(scope, "refresh")];
   let refreshClaims: jwt.JwtPayload | undefined;
-  if (req.cookies.refresh) {
+  if (refreshCookie) {
     try {
-      refreshClaims = jwt.verify(req.cookies.refresh, env.JWT_REFRESH_SECRET, {
+      refreshClaims = jwt.verify(refreshCookie, env.JWT_REFRESH_SECRET, {
         issuer: "thefiringpin",
+        audience: scope,
       }) as jwt.JwtPayload;
     } catch {
       /* Invalid refresh cookies are still cleared below. */
@@ -191,8 +210,8 @@ auth.post("/logout", async (req, res) => {
       { $unset: { refreshHash: 1 } },
     );
   res
-    .clearCookie("access", { ...cookie, path: "/api" })
-    .clearCookie("refresh", cookie)
+    .clearCookie(sessionCookie(sessionScope(req), "access"), { ...cookie, path: "/api" })
+    .clearCookie(sessionCookie(sessionScope(req), "refresh"), cookie)
     .json({ data: { success: true } });
 });
 auth.get("/me", requireAuth, async (req, res) => {

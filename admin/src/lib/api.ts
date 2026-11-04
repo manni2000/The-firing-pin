@@ -4,20 +4,20 @@ export async function request(path: string, options: RequestInit = {}) {
   let r = await fetch(API + path, {
     ...options,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: { "Content-Type": "application/json", "X-Session-Scope": "admin", ...options.headers },
   });
   if (r.status === 401 && path !== "/auth/login") {
     const refresh = await fetch(API + "/auth/refresh", {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Session-Scope": "admin" },
       body: "{}",
     });
     if (refresh.ok)
       r = await fetch(API + path, {
         ...options,
         credentials: "include",
-        headers: { "Content-Type": "application/json", ...options.headers },
+        headers: { "Content-Type": "application/json", "X-Session-Scope": "admin", ...options.headers },
       });
   }
   const json = await r.json();
