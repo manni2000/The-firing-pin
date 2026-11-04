@@ -1,5 +1,7 @@
 import { API_URL } from "./api-url";
 export const API = API_URL;
+const scopedPath = (path: string) => path.startsWith("/auth/")
+  ? path.replace("/auth/", "/auth/customer/") : path;
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -13,7 +15,7 @@ export class ApiError extends Error {
 let refreshPromise: Promise<boolean> | null = null;
 function refreshSession() {
   if (!refreshPromise)
-    refreshPromise = fetch(API + "/auth/refresh", {
+    refreshPromise = fetch(API + "/auth/customer/refresh", {
       method: "POST",
       credentials: "include",
     cache: "no-store",
@@ -32,8 +34,9 @@ export async function api<T = any>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+  headers.set("X-Session-Scope", "customer");
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  let r = await fetch(API + path, {
+  let r = await fetch(API + scopedPath(path), {
     ...options,
     credentials: "include",
     cache: "no-store",
@@ -41,7 +44,7 @@ export async function api<T = any>(
   });
   if (r.status === 401 && (!path.startsWith("/auth/") || path === "/auth/me")) {
     if (await refreshSession())
-      r = await fetch(API + path, {
+      r = await fetch(API + scopedPath(path), {
         ...options,
         credentials: "include",
     cache: "no-store",

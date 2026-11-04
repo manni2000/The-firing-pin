@@ -8,6 +8,7 @@
     "test:availability": "tsx --test tests/calendar.test.ts tests/calendar.integration.test.ts",
     "migrate:customer-auth": "tsx migrate-customer-auth.ts",
     "test:auth": "tsx tests/auth-check.ts",
+    "test:session-isolation": "tsx --test tests/session-isolation.test.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "tsx src/server.ts",

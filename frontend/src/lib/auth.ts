@@ -17,7 +17,10 @@ export function useCurrentUser() {
   const rateLimited=cachedError instanceof ApiError&&cachedError.status===429;
   const query = useQuery({
     queryKey: ["current-user"],
-    queryFn: ({ signal }) => api<CurrentUser | null>('/auth/session', { signal }),
+    queryFn: async ({ signal }) => {
+      const user = await api<CurrentUser | null>('/auth/session', { signal });
+      return user?.role === "customer" ? user : null;
+    },
     retry: false,
     staleTime: 60000,
     enabled: hydrated&&!rateLimited,
@@ -27,7 +30,7 @@ export function useCurrentUser() {
   // Browser-cached account data must not replace server HTML during hydration.
   return {
     ...query,
-    data: hydrated ? query.data : undefined,
+    data: hydrated ? (query.data?.role === "customer" ? query.data : null) : undefined,
     error: hydrated ? query.error : null,
     isPending: !hydrated || query.isPending,
     isError: hydrated && query.isError,

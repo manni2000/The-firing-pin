@@ -15,8 +15,12 @@ declare global {
   }
 }
 type SessionScope = "admin" | "customer";
-const sessionScope = (req: Parameters<RequestHandler>[0]): SessionScope =>
-  req.get("X-Session-Scope") === "admin" ? "admin" : "customer";
+const sessionScope = (req: Parameters<RequestHandler>[0]): SessionScope => {
+  // Auth endpoints select their own scope; headers cannot change it.
+  if (/^\/api\/v1\/auth\/admin(?:\/|$)/i.test(req.originalUrl)) return "admin";
+  if (/^\/api\/v1\/auth\/customer(?:\/|$)/i.test(req.originalUrl)) return "customer";
+  return req.get("X-Session-Scope") === "admin" ? "admin" : "customer";
+};
 const sessionCookie = (scope: SessionScope, kind: "access" | "refresh") => `tfp_${scope}_${kind}`;
 const matchesScope = (role: string, scope: SessionScope) => (role === "customer") === (scope === "customer");
 
