@@ -309,6 +309,117 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.credential-recovery {
+  margin-top: 12px;
+}
+.credential-recovery-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 4px 0 4px 12px;
+  border: 0;
+  background: transparent;
+  color: #a9b1bd;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.credential-recovery-toggle:hover,
+.credential-recovery-toggle[aria-expanded="true"] {
+  color: #ff4051;
+}
+.credential-recovery-toggle:focus-visible {
+  outline: 2px solid #ff4051;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+.credential-recovery-toggle svg {
+  transition: transform 0.2s;
+}
+.credential-recovery-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.credential-recovery-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 20px;
+  border: 1px solid #33363b;
+  border-radius: 8px;
+  background: #111214;
+}
+.credential-recovery-heading h3 {
+  margin: 0 0 7px;
+  color: #eceef2;
+  font-size: 15px;
+  font-weight: 600;
+}
+.credential-recovery-heading p {
+  margin: 0;
+  color: #929daa;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.credential-recovery-submit {
+  width: 100%;
+  min-height: 42px;
+  justify-content: center;
+  gap: 9px;
+  font-size: 11px;
+}
+.credential-recovery-panel .auth-error {
+  margin: 0;
+}
+.credential-recovery-result {
+  padding: 16px;
+  border: 1px solid #3e5145;
+  border-radius: 6px;
+  background: #8cbb9010;
+}
+.credential-recovery-result > p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 14px;
+  color: #afc9af;
+  font-size: 12px;
+  font-weight: 500;
+}
+.credential-recovery-result dl {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.credential-recovery-result dt {
+  color: #929daa;
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+.credential-recovery-result dd {
+  margin: 0;
+  color: #eceef2;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.credential-recovery-result small {
+  color: #929daa;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.credential-recovery-spinner {
+  animation: credential-recovery-spin 1s linear infinite;
+}
+@keyframes credential-recovery-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .credential-recovery-spinner { animation: none; }
+  .credential-recovery-toggle svg { transition: none; }
+}
 .auth-alternate {
   font-size: 10px;
   display: flex;

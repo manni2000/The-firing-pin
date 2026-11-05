@@ -21,6 +21,7 @@ import { useCurrentUser } from "@/lib/auth";
 import { getPlacement } from "@/lib/media";
 import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
+import { CredentialRecovery } from "./credential-recovery";
 
 export function AuthExperience({ mode }: { mode: string }) {
   const login = mode !== "register",
@@ -238,6 +239,7 @@ export function AuthExperience({ mode }: { mode: string }) {
                 )}
               </form>
             )}
+            {login && !auth.isPending && !auth.data?.fullName && <CredentialRecovery />}
             <p className="auth-alternate">
               {signup ? (
                 <>

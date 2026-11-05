@@ -110,6 +110,7 @@ auth.use((req, res, next) =>
     "/login",
     "/register",
     "/forgot-password",
+    "/forgot-credentials",
     "/reset-password",
   ].includes(req.path.toLowerCase().replace(/\/+$/,''))
     ? credentialLimit(req, res, next)
@@ -128,6 +129,14 @@ export const customerCredentials = z.object({
     .pipe(z.string().regex(/^\+?[0-9]{7,15}$/, "Enter a valid phone number"))
     .transform(s => /^\+91[6-9][0-9]{9}$/.test(s) ? s.slice(3) : s),
   rememberMe: z.boolean().default(true),
+});
+auth.get("/forgot-credentials", async (req, res) => {
+  if (sessionScope(req) !== "customer") throw new ApiError(403, "Use the customer website to recover credentials");
+  const phone = customerCredentials.shape.phone.parse(req.query.phone);
+  const user = await User.findOne({ phone, role: "customer", isActive: true })
+    .select("fullName phone -_id").lean<{ fullName: string; phone: string }>();
+  if (!user) throw new ApiError(404, "No active customer account found for this phone number");
+  res.json({ data: { fullName: user.fullName, phone: user.phone } });
 });
 auth.post("/register", async (req, res) => {
   if (sessionScope(req) !== "customer") throw new ApiError(403, "Use the customer website to register");
