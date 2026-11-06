@@ -3290,3 +3290,18 @@ h1, h2, h3, h4, h5, h6 { color: #f5f5f7; }
   .equipment-filters button, .gallery-filters button { min-height: 44px; }
   .page-intro h1 { font-size: clamp(30px, 7.5vw, 40px); line-height: 1.15; letter-spacing: -1.2px; }
 }
+
+.card-original-price {
+  display: inline-block;
+  margin-top: 8px;
+  color: #969a9e;
+  font-size: 16px;
+  text-decoration-thickness: 1.5px;
+}
+.card-savings {
+  display: block;
+  margin-top: 6px;
+  color: #ff4051;
+  font-size: 12px;
+  font-weight: 600;
+}

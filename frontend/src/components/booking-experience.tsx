@@ -146,12 +146,13 @@ export function ActivitySelection() {
             Choose one or more activities. All sessions include a safety
             briefing.
           </p>
-          {data?.map((a) => (
+          {data?.map((a, i) => (
             <div className="activity-row" key={a._id}>
               <div className="activity-thumb">
                 <Image
                   src={activityImage(a).src}
-                  loading="lazy"
+                  loading={i === 0 ? "eager" : "lazy"}
+                  fetchPriority={i === 0 ? "high" : "auto"}
                   alt={activityImage(a).alt}
                   fill
                   sizes="100px"

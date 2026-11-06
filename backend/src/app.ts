@@ -1,3 +1,4 @@
+import { activityOffer } from "./services/activity-offers.js";
 import express from "express";
 import type { RequestHandler } from "express";
 import cors from "cors";
@@ -183,7 +184,8 @@ api.get("/health", (_req, res) =>
 );
 api.get("/activities", async (_req, res) =>
   res.json({
-    data: await Activity.find({ isActive: true }).select('-image -imageAlt').sort({ sortOrder: 1 }),
+    data: (await Activity.find({ isActive: true }).select('-image -imageAlt').sort({ sortOrder: 1 }))
+      .map((activity) => ({ ...activity.toObject(), ...activityOffer(activity.get("slug")) })),
   }),
 );
 api.get("/activities/:id", async (req, res) => {
@@ -192,7 +194,7 @@ api.get("/activities/:id", async (req, res) => {
     isActive: true,
   }).select('-image -imageAlt');
   if (!a) throw new ApiError(404, "Activity not found");
-  res.json({ data: a });
+  res.json({ data: { ...a.toObject(), ...activityOffer(a.get("slug")) } });
 });
 api.get("/venues", async (_req, res) => res.json({ data: await Venue.find().select('-images') }));
 api.get("/venues/:slug", async (req, res) =>

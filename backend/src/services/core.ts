@@ -1,3 +1,4 @@
+import { activityOffer } from "./activity-offers.js";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
@@ -151,9 +152,9 @@ export async function quote(
     activities.push({
       activityId: a.id,
       name: a.get("name"),
-      price: weekend
+      price: activityOffer(a.get("slug"))?.basePrice ?? (weekend
         ? (a.get("weekendPrice") ?? a.get("basePrice"))
-        : a.get("basePrice"),
+        : a.get("basePrice")),
       quantity: i.quantity,
       equipmentCapacity: a.get("equipmentCapacity"),
     });
