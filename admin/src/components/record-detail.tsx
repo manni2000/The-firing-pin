@@ -4,10 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { X, RotateCcw, Mail, Download } from "lucide-react";
 import { request, API, money } from "@/lib/api";
 import { useModalFocus } from '@/lib/use-modal-focus';
-import { displayValue } from '@/lib/date-format';
+import { attendanceLabel, displayValue } from '@/lib/date-format';
 export function RecordDetail({
   resource,
-  record,
+  record: initialRecord,
   role,
   onClose,
 }: {
@@ -20,9 +20,24 @@ export function RecordDetail({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
-  const refundAmount = String(record.totalAmount ?? '');
   const [reference, setReference] = useState('');
   const [completed, setCompleted] = useState(false);
+  const [attendanceUpdate, setAttendanceUpdate] = useState<Record<string, unknown>>({});
+  const record = initialRecord.checkInStatus === "played" ? initialRecord : { ...initialRecord, ...attendanceUpdate };
+  const refundAmount = String(record.totalAmount ?? '');
+  const canManageAttendance = ["superadmin", "manager", "staff"].includes(role);
+  const attendance = record.checkInStatus ?? "pending";
+  const venueDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const canCheckIn = attendance === "pending" && record.bookingStatus === "confirmed" && record.paymentStatus === "paid" && record.date === venueDate;
+  const canMarkPlayed = attendance === "checked_in" && record.bookingStatus === "confirmed";
+  const pendingMessage = ["cancelled", "expired"].includes(record.bookingStatus) ? "This booking is closed. No check-in was recorded."
+    : record.bookingStatus !== "confirmed" ? "Check-in opens once this booking is confirmed."
+    : record.paymentStatus !== "paid" ? "Check-in requires a paid booking."
+    : record.date < venueDate ? "The session date has passed. No check-in was recorded."
+    : record.date !== venueDate ? "Check-in opens on the scheduled day."
+    : "Verify the guest’s name or mobile number before checking them in.";
   useModalFocus(true, () => { if (!busy) onClose(); });
   const client = useQueryClient();
   async function action(name: string, body: any = {}) {
@@ -30,11 +45,21 @@ export function RecordDetail({
     setError("");
     setMessage("");
     try {
-      await request(`/admin/${resource}/${record._id}/${name}`, {
+      const result = await request(`/admin/${resource}/${record._id}/${name}`, {
         method: "POST",
         body: JSON.stringify(body),
       });
       client.invalidateQueries();
+      if (name === "check-in" || name === "mark-played") {
+        const { checkInStatus, checkedInAt, checkedInByName, playedAt, playedByName } = result.data;
+        setAttendanceUpdate(previous => ({
+          ...previous, checkInStatus, checkedInAt,
+          ...(checkedInByName ? { checkedInByName } : {}),
+          ...(playedAt ? { playedAt, playedByName } : {}),
+        }));
+        setMessage(name === "check-in" ? "Guest checked in." : "Session recorded as played.");
+        return;
+      }
       setCompleted(true);
       setMessage(
         "Action completed. Close this window to see the updated record.",
@@ -81,6 +106,38 @@ export function RecordDetail({
             <X size={16} />
           </button>
         </div>
+        {resource === "bookings" && (
+          <>
+            <dl className="booking-record-summary">
+              <div><dt>Guest</dt><dd>{record.guestDetails?.fullName || "Guest name unavailable"}</dd></div>
+              <div><dt>Mobile</dt><dd>{record.guestDetails?.phone || "Mobile number unavailable"}</dd></div>
+              <div><dt>Session</dt><dd>{displayValue(record.slotId?.start ?? record.date)}</dd></div>
+              <div><dt>Booking</dt><dd>{displayValue(record.bookingStatus).replaceAll("_", " ")}</dd></div>
+              <div><dt>Payment</dt><dd>{displayValue(record.paymentStatus).replaceAll("_", " ")} · {money(record.totalAmount ?? 0)}</dd></div>
+              <div><dt>Players</dt><dd>{record.participantCount}</dd></div>
+              {!!record.activities?.length && <div><dt>Activities</dt><dd>{record.activities.map((item: {name: string; quantity: number}) => `${item.name} × ${item.quantity}`).join(", ")}</dd></div>}
+              {record.instructions && <div><dt>Booking notes</dt><dd>{record.instructions}</dd></div>}
+            </dl>
+            <section className="booking-attendance" aria-label="Attendance">
+              <div className="panel-title"><h3>Attendance</h3><span className="badge" data-attendance={attendance}>{attendanceLabel(attendance)}</span></div>
+              {attendance === "pending" ? <p>{pendingMessage}</p> : (
+                <ol className="attendance-history">
+                  <li><strong>Checked in</strong><span>{record.checkedInAt ? displayValue(record.checkedInAt) : "Time unavailable"}{record.checkedInByName && ` · ${record.checkedInByName}`}</span></li>
+                  {attendance === "played" && <li><strong>Played</strong><span>{record.playedAt ? displayValue(record.playedAt) : "Time unavailable"}{record.playedByName && ` · ${record.playedByName}`}</span></li>}
+                </ol>
+              )}
+              {canManageAttendance && !completed && canCheckIn && (
+                <button className="gold" disabled={busy} onClick={() => action("check-in")}>Check in guest</button>
+              )}
+              {canManageAttendance && !completed && canMarkPlayed && (
+                <>
+                  <p>Mark as played once the guest finishes the session.</p>
+                  <button className="gold" disabled={busy} onClick={() => action("mark-played")}>Mark as played</button>
+                </>
+              )}
+            </section>
+          </>
+        )}
         {resource === 'customers' && (
           <section className="customer-booking-history" aria-label="Customer booking summary">
             <h3>Booking history</h3>
@@ -102,9 +159,10 @@ export function RecordDetail({
             ))}
           </section>
         )}
-        <div className="record-fields">
+        {resource !== "bookings" && <div className="record-fields">
           {Object.entries(record)
             .filter(([k]) => !["__v", "bookings", "email", "password", "passwordHash", "refreshHash", "resetHash"].includes(k) && !(resource === 'customers' && ['activities', 'participantCount', 'totalAmount', 'bookingStatus', 'paymentStatus'].includes(k)))
+            .filter(([k]) => !["checkInStatus", "checkedInAt", "checkedInBy", "playedAt", "playedBy"].includes(k))
             .map(([k, v]) => (
               <div key={k}>
                 <span>{k.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase())}</span>
@@ -113,7 +171,7 @@ export function RecordDetail({
                 </b>
               </div>
             ))}
-        </div>
+        </div>}
         {resource === "bookings" && !completed && (
           <div className="record-actions">
             {record.paymentStatus === 'paid' && ['superadmin', 'manager', 'finance'].includes(role) && <form className="action-warning" onSubmit={e => { e.preventDefault(); void action('refund-request', { amount: Math.round(Number(refundAmount) * 100), reason }); }}>
@@ -136,7 +194,7 @@ export function RecordDetail({
             )}
             {["superadmin", "manager"].includes(role) &&
               ["hold", "confirmed"].includes(record.bookingStatus) &&
-              record.checkInStatus !== "checked_in" && (
+              attendance === "pending" && (
                 <div className="action-warning">
                   <p>
                     Cancelling releases this reservation. Refunds require a

@@ -52,7 +52,7 @@ You may contact us to request access to, correction of or deletion of your infor
 
 ## 9. Age eligibility
 
-Online accounts and the current activity catalogue are intended for adults aged 18 and over. Do not create an account or submit a booking if you are below the applicable minimum age. If you believe a child’s information has been submitted without appropriate authority, contact us so we can review and take appropriate action.
+Online accounts are for adults aged 18 and over. An adult can book Gel Blaster online for players under 12. Online Airsoft bookings require players to be at least 12. If you believe a child’s information has been submitted without appropriate authority, contact us so we can review and take appropriate action.
 
 ## 10. Updates and complaints
 
@@ -67,7 +67,7 @@ These Terms & Conditions govern use of The Firing Pin website and the purchase a
 
 ## 2. Eligibility and account responsibilities
 
-You must be at least 18 years old and legally capable of entering into a contract to create an account or book the current activities. Provide accurate contact and booking information, keep your credentials confidential and notify us of suspected unauthorised use. The person making a group booking is responsible for communicating session details, age restrictions and safety requirements to participants. Each participant must independently meet the eligibility requirements.
+You must be at least 18 years old and legally capable of entering into a contract to create an account or make an online booking. An adult can book Gel Blaster online for players under 12. Online bookings that include Airsoft or other activities require every player to be at least 12. For other options for players under 12, visit our office at Seven Kingdom. Provide accurate contact and booking information, keep your credentials confidential and notify us of suspected unauthorised use. The person making a group booking is responsible for communicating session details, age restrictions and safety requirements to participants. Each participant must independently meet the eligibility requirements.
 
 ## 3. Bookings and session times
 

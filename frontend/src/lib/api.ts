@@ -94,5 +94,6 @@ export type Activity = {
   durationMinutes: number;
   shotCount?: number;
   minAge: number;
+  allowsPlayersUnder12?: boolean;
   category: string;
 };

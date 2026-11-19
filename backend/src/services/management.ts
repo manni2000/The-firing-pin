@@ -12,7 +12,7 @@ import { provider } from "./payment.js";
 export async function cancelBooking(id: string, adminId: string) {
   await mongoose.connection.transaction(async (session) => {
     const b = await Booking.findOneAndUpdate(
-      { _id: id, bookingStatus: { $in: ["hold", "confirmed"] }, checkInStatus: { $ne: 'checked_in' } },
+      { _id: id, bookingStatus: { $in: ["hold", "confirmed"] }, checkInStatus: { $nin: ["checked_in", "played"] } },
       { $set: { bookingStatus: "cancelled" } },
       { session, new: true },
     );

@@ -41,7 +41,14 @@ function useQuote() {
   return useQuery({
     queryKey: ["quote", b.items, b.date, b.participants],
     queryFn: () =>
-      api<any>("/availability/quote", {
+      api<{
+        activities: { activityId: string; name: string; price: number; quantity: number }[];
+        subtotal: number;
+        serviceCharge: number;
+        tax: number;
+        totalAmount: number;
+        requiresMinimumAgeConfirmation: boolean;
+      }>("/availability/quote", {
         method: "POST",
         body: JSON.stringify({
           activities,
@@ -73,7 +80,7 @@ function OrderSummary({ checkout = false }: { checkout?: boolean }) {
       )}
       <span className="eyebrow">YOUR NEXT EXPERIENCE</span>
       <h2 style={{ marginTop: 10 }}>The good stuff, all together.</h2>
-      {q.data?.activities.map((a: any) => (
+      {q.data?.activities.map((a) => (
         <div className="order-line" key={a.activityId}>
           <span>
             {a.name} × {a.quantity}
@@ -103,6 +110,7 @@ function OrderSummary({ checkout = false }: { checkout?: boolean }) {
       )}
       {q.isFetching && <p>Updating your quote…</p>}
       {q.isError && <p className="error">{q.error.message}</p>}
+      {!checkout && <p>Players under 12 can book Gel Blaster online. Bookings that include Airsoft or other activities require all players to be 12 or older.</p>}
       {!checkout && (
         <Button asChild disabled={!q.data || availability.disabled || availability.dateClosed(b.date)}>
           {q.data && !availability.disabled && !availability.dateClosed(b.date) ? (
@@ -161,7 +169,7 @@ export function ActivitySelection() {
               <div className="activity-row-info">
                 <h3>{a.name}</h3>
                 <p>
-                  {a.durationMinutes} min · Ages {a.minAge}+
+                  {a.durationMinutes} min · {a.allowsPlayersUnder12 ? "Under 12 welcome" : "Ages 12+"}
                 </p>
                 <b>From {money(a.basePrice)}</b>
               </div>
@@ -219,10 +227,13 @@ const checkoutSchema = z.object({
     .regex(/^(\+91)?[6-9]\d{9}$/, "Enter a valid Indian mobile number"),
   instructions: z.string().max(1000),
   acceptTerms: z.boolean().refine(Boolean, "Please accept the booking terms"),
+  confirmsMinimumAge: z.boolean(),
   marketingConsent: z.boolean(),
 });
 export function Checkout() {
   const availability = useBookingAvailability();
+  const quote = useQuote();
+  const requiresMinimumAgeConfirmation = quote.data?.requiresMinimumAgeConfirmation !== false;
   const queryClient = useQueryClient();
   const b = useBooking();
   const auth = useCurrentUser();
@@ -238,6 +249,7 @@ export function Checkout() {
       phone: "",
       instructions: "",
       acceptTerms: false,
+      confirmsMinimumAge: false,
       marketingConsent: false,
     },
   });
@@ -251,6 +263,10 @@ export function Checkout() {
   }, [auth.data, form]);
   if (!b.slot) return <ChooseSession />;
   async function pay(input: z.infer<typeof checkoutSchema>) {
+    if (requiresMinimumAgeConfirmation && !input.confirmsMinimumAge) {
+      form.setError("confirmsMinimumAge", { message: "Confirm that every player is at least 12 years old" });
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -276,6 +292,7 @@ export function Checkout() {
             },
             instructions: input.instructions,
             acceptTerms: input.acceptTerms,
+            confirmsMinimumAge: input.confirmsMinimumAge,
             marketingConsent: input.marketingConsent,
             requestKey: crypto.randomUUID(),
           }),
@@ -411,6 +428,21 @@ export function Checkout() {
               placeholder="Anything you’d like us to know?"
             />
           </label>
+          <div className="notice">
+            <strong>Important booking note</strong>
+            <p>Players under 12 can book Gel Blaster online when an adult makes the booking. If your booking includes Airsoft or other activities, every player must be at least 12. For other options for players under 12, visit our office at Seven Kingdom.</p>
+          </div>
+          {requiresMinimumAgeConfirmation && (
+            <>
+              <label className="checkbox">
+                <input type="checkbox" {...form.register("confirmsMinimumAge")} aria-describedby={form.formState.errors.confirmsMinimumAge ? "minimum-age-error" : undefined} />
+                <span>I confirm every player in this booking is at least 12 years old.</span>
+              </label>
+              {form.formState.errors.confirmsMinimumAge && (
+                <p id="minimum-age-error" className="error small" role="alert">{form.formState.errors.confirmsMinimumAge.message}</p>
+              )}
+            </>
+          )}
           <label className="checkbox">
             <input type="checkbox" {...form.register("acceptTerms")} />
             <span>
@@ -441,7 +473,7 @@ export function Checkout() {
           )}
           <Button
             type="submit"
-            disabled={busy || availability.disabled || availability.dateClosed(b.date) || !config.data?.paymentEnabled}
+            disabled={busy || availability.disabled || availability.dateClosed(b.date) || !config.data?.paymentEnabled || !quote.data}
             style={{ width: "100%", marginTop: 25 }}
           >
             {busy ? "Securing your experience…" : "Pay securely & book"}{" "}

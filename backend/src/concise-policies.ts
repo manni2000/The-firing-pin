@@ -24,7 +24,7 @@ We retain information for the period reasonably needed for bookings, support, se
 
 ## 6. Your choices and younger visitors
 
-Email us to request access, correction, deletion, withdrawal of optional consent or a privacy review. We may verify your identity and explain any lawful retention or other limitation. Online accounts and the current activity catalogue are for adults aged 18 and over. Any future activity for minors must first publish its age, consent and guardian requirements. Privacy rights and response duties apply according to the law in force; India’s digital personal data protection framework has phased commencement dates.
+Email us to request access, correction, deletion, withdrawal of optional consent or a privacy review. We may verify your identity and explain any lawful retention or other limitation. Online accounts are for adults aged 18 and over. An adult can book Gel Blaster online for players under 12. Online Airsoft bookings require players to be at least 12. Privacy rights and response duties apply according to the law in force; India’s digital personal data protection framework has phased commencement dates.
 
 ## 7. Complaints and updates
 
@@ -35,7 +35,7 @@ These terms cover The Firing Pin website, accounts, bookings and supervised recr
 
 ## 2. Accounts and eligibility
 
-You must be 18 or older to create an account or book. Provide accurate details and protect your sign-in credentials. You can make multiple bookings through the same account. Current activities are for adults aged 18 and over; any future offer for minors must expressly state its age and guardian requirements. Activity-specific restrictions and participant limits apply.
+You must be 18 or older to create an account or make an online booking. An adult can book Gel Blaster online for players under 12. Online bookings that include Airsoft or other activities require every player to be at least 12. For other options for players under 12, visit our office at Seven Kingdom. Provide accurate details and protect your sign-in credentials. You can make multiple bookings through the same account. Activity-specific restrictions and participant limits apply.
 
 ## 3. Prices, payment and confirmation
 

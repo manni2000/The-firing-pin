@@ -23,9 +23,11 @@ import {
 import { api, API, money, time, dateLabel, ApiError } from "@/lib/api";
 import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
-import { ActivityCards } from "./activity-cards";
+import { MediaGallery } from "./media-gallery";
+import { EquipmentShowcase } from "./equipment-showcase";
 import { Button } from "./ui/button";
 import { assetUrl, getPlacement } from "@/lib/media";
+import { rangePhoto } from "@/lib/venue-media";
 import { useCurrentUser } from "@/lib/auth";
 import { BookingAccess } from "./booking-access";
 const AuthExperience = dynamic(() => import("./auth-experience").then(module => module.AuthExperience));
@@ -38,8 +40,8 @@ import { faqsFor } from "@/lib/faqs";
 const AboutPage = dynamic(() => import("./about-story").then(module => module.AboutPage));
 const titles: Record<string, [string, string]> = {
   "/gallery": [
-    "Explore the gallery.",
-    "Browse our shooting activities, equipment, and prices. Find your next session.",
+    "Inside The Firing Pin",
+    "See the range in photos and videos, then explore the equipment on offer.",
   ],
   "/venue": [
     "Welcome to your new zone.",
@@ -126,7 +128,14 @@ export function RoutePage({ path }: { path: string }) {
       </section>
       <section className="page-body container">
         {path === "/gallery" ? (
-          <ActivityCards aboveFold />
+          <>
+            <nav className="gallery-nav" aria-label="Gallery sections">
+              <a href="#gallery-media">Photos and videos</a>
+              <a href="#gallery-equipment">Equipment</a>
+            </nav>
+            <MediaGallery />
+            <EquipmentShowcase id="gallery-equipment" className="venue-media gallery-section" title="Equipment showcase" />
+          </>
         ) : path === "/booking" ? (
           <BookingAccess destination="/booking">
             <ActivitySelection />
@@ -239,10 +248,13 @@ function Venue({ contact }: { contact: boolean }) {
     const directions = v?.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
     return <div className="contact-studio">
       <figure className="contact-studio-visual">
-        <Image src={assetUrl(visual.url)} alt={visual.alt} fill sizes="(max-width: 850px) 100vw, 40vw" loading="eager" fetchPriority="high" />
-        <div className="contact-visual-shade" />
-        <span className="contact-visual-note">ILLUSTRATIVE VENUE VISUAL</span>
-        <figcaption><span className="eyebrow">THE FIRING PIN</span><h2>A little focus.<br />A great experience.</h2><span className="contact-city"><MapPin size={14} /> Siliguri, West Bengal</span></figcaption>
+        <div className="contact-photo-frame">
+          <Image src={rangePhoto.url} alt={rangePhoto.alt} fill sizes="(max-width: 850px) 100vw, 45vw" />
+        </div>
+        <figcaption>
+          <strong>The Firing Pin</strong>
+          <span className="contact-city"><MapPin size={14} aria-hidden="true" /> Siliguri, West Bengal</span>
+        </figcaption>
       </figure>
       <div className="contact-studio-information">
         <div className="contact-studio-heading"><span className="eyebrow">CONTACT & DIRECTIONS</span><h2>Plan your visit.</h2><p>Get in touch with our team or find your way to the arena.</p></div>

@@ -1,4 +1,4 @@
-import { activityOffer } from "./activity-offers.js";
+import { activityOffer, allowsPlayersUnder12 } from "./activity-offers.js";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
@@ -141,9 +141,12 @@ export async function quote(
     new Date(date + "T12:00:00+05:30").getUTCDay(),
   );
   const activities = [];
+  let requiresMinimumAgeConfirmation = false;
   for (const i of items) {
     const a = await Activity.findOne({ _id: i.activityId, isActive: true });
     if (!a) throw new ApiError(409, "Activity is unavailable");
+    const slug = a.get("slug");
+    requiresMinimumAgeConfirmation ||= !allowsPlayersUnder12(slug);
     if (i.quantity > a.get("equipmentCapacity"))
       throw new ApiError(
         409,
@@ -152,7 +155,7 @@ export async function quote(
     activities.push({
       activityId: a.id,
       name: a.get("name"),
-      price: activityOffer(a.get("slug"))?.basePrice ?? (weekend
+      price: activityOffer(slug)?.basePrice ?? (weekend
         ? (a.get("weekendPrice") ?? a.get("basePrice"))
         : a.get("basePrice")),
       quantity: i.quantity,
@@ -161,6 +164,7 @@ export async function quote(
   }
   return {
     activities,
+    requiresMinimumAgeConfirmation,
     ...calculateTotal(activities, s.get("taxRate"), s.get("serviceCharge")),
     currency: "INR",
   };
@@ -212,6 +216,9 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
     input.participantCount,
   );
   if (manual && input.expectedTotal !== q.totalAmount) throw new ApiError(409, 'Prices have changed. Refresh your quote before saving.');
+  if (!manual && q.requiresMinimumAgeConfirmation && input.confirmsMinimumAge !== true) {
+    throw new ApiError(400, "Players under 12 can book Gel Blaster online. Every player must be at least 12 for an online booking that includes other activities.");
+  }
   const access = token();
   if (manual && input.guestDetails.email) {
     const customer = await User.findOne({ email: input.guestDetails.email.toLowerCase(), role: 'customer', isActive: true });
@@ -280,6 +287,7 @@ export async function createHold(input: any, userId?: string, manual?: { adminId
           requestKey: input.requestKey,
           instructions: input.instructions,
           termsVersion: "2026-11-01",
+          confirmsMinimumAge: !manual && q.requiresMinimumAgeConfirmation ? true : undefined,
           marketingConsent: input.marketingConsent,
         },
       ],

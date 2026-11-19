@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { holdSchema, activitySchema, settingsSchema } from "./validation.js";
+import { holdSchema, onlineHoldSchema, activitySchema, settingsSchema } from "./validation.js";
 const response = {
   description:
     "JSON envelope containing data, optional pagination meta, or an error with code and message",
@@ -88,7 +88,7 @@ export const openapi = {
       post: operation(
         "Atomically reserve capacity and create temporary hold",
         true,
-        holdSchema,
+        onlineHoldSchema,
       ),
     },
     "/bookings/my": { get: operation("Account booking history", true) },
@@ -136,12 +136,17 @@ export const openapi = {
       get: operation("Read scheduling configuration", true),
       post: operation("Create schedule configuration", true, settingsSchema),
     },
-    "/admin/check-in": {
-      post: operation(
-        "Transactionally validate unused ticket and check in",
-        true,
-        z.object({ token: z.string().length(64) }),
-      ),
+    "/admin/bookings/{id}/check-in": {
+      post: {
+        ...operation("Check in a confirmed, paid booking for today by ID", true),
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+      },
+    },
+    "/admin/bookings/{id}/mark-played": {
+      post: {
+        ...operation("Record completion for a checked-in booking", true),
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+      },
     },
   },
 };

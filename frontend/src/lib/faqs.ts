@@ -9,7 +9,7 @@ export const defaultFaqs: Faq[] = [
   },
   {
     _id: 'age-requirements', title: 'What are the age requirements?',
-    body: 'Check the minimum age displayed for your selected activity before booking. An adult must create the booking account. Contact us before booking if you are unsure whether an activity is suitable for a participant.',
+    body: 'An adult can book Gel Blaster online for players under 12. Bookings that include Airsoft or other activities require all players to be 12 or older. For other options for players under 12, visit our office at Seven Kingdom.',
   },
   {
     _id: 'arrival', title: 'When should I arrive, and what should I wear?',

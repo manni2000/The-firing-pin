@@ -17,15 +17,15 @@ import { api } from "@/lib/api";
 import { useBookingAvailability } from "@/lib/booking-availability";
 import { useBooking } from "@/store/booking";
 import { Button } from "./ui/button";
-import { assetUrl, getPlacement } from "@/lib/media";
+import { rangePhoto } from "@/lib/venue-media";
 import { ActivityCards } from "./activity-cards";
 import { EquipmentShowcase } from "./equipment-showcase";
 import { ReviewForm } from "./review-form";
+import { MediaGallery } from "./media-gallery";
 import { faqsFor } from "@/lib/faqs";
 export function Home() {
   const show = useBooking((s) => s.show);
   const bookingAvailability = useBookingAvailability();
-  const experience = getPlacement("experience");
   const { data: content } = useQuery({
     queryKey: ["content"],
     queryFn: () => api<any[]>("/content"),
@@ -143,15 +143,12 @@ export function Home() {
       <section className="safety-feature container">
         <div className="safety-feature-photo">
           <Image
-            src={assetUrl(experience.url)}
+            src={rangePhoto.url}
             loading="lazy"
-            alt={experience.alt}
+            alt={rangePhoto.alt}
             fill
             sizes="(max-width: 800px) 100vw, 40vw"
           />
-          {experience.illustrative && (
-            <span className="photo-caption">ILLUSTRATIVE VISUAL</span>
-          )}
         </div>
         <div>
           <span className="eyebrow">CONFIDENCE BEFORE THE FIRST SHOT</span>
@@ -274,6 +271,7 @@ export function Home() {
         </div>
         <ReviewForm />
       </section>
+      <MediaGallery className="container" featuredOnly />
       <section className="section container faq-section">
         <div>
           <span className="eyebrow">A LITTLE CLARITY BEFORE THE THRILL</span>

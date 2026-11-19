@@ -30,7 +30,6 @@ import {
   Users,
   CalendarDays,
   CreditCard,
-  ScanLine,
   LogOut,
   ArrowUpRight,
   Plus,
@@ -38,7 +37,6 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   X,
   Menu,
   Eye,
@@ -47,7 +45,7 @@ import {
 } from "lucide-react";
 import { request, money } from "@/lib/api";
 import { Fields } from "./fields";
-import { displayValue } from '@/lib/date-format';
+import { attendanceLabel, displayValue } from '@/lib/date-format';
 import { RecordDetail } from "./record-detail";
 import { formDefaults, recordFields, resourceLabels, resourceHelp } from '@/lib/resource-forms';
 import { ManualBooking } from './manual-booking';
@@ -233,9 +231,7 @@ function AdminShell() {
             </span>
           </div>
           {pathname === "/" ? (
-            <Dashboard />
-          ) : pathname === "/check-in" ? (
-            <CheckIn role={user.role} />
+            <Dashboard role={user.role} />
           ) : (
             <Resource key={pathname} resource={pathname.split("/")[1]} role={user.role} />
           )}
@@ -244,7 +240,8 @@ function AdminShell() {
     </div>
   );
 }
-function Dashboard() {
+function Dashboard({ role }: { role: string }) {
+  const [selected, setSelected] = useState<any>(null);
   const q = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => request("/admin/dashboard"),
@@ -253,6 +250,8 @@ function Dashboard() {
   if (q.isPending) return <p className="empty" role="status">Loading dashboard…</p>;
   if (q.isError) return <p className="error">{q.error.message}</p>;
   const d = q.data?.data;
+  const selectedBooking = selected && ([...(d?.upcoming ?? []), ...(d?.recentBookings ?? [])]
+    .find((record) => record._id === selected._id) ?? selected);
   const total = d?.revenue.reduce((n: number, r: any) => n + r.revenue, 0) ?? 0;
   return (
     <>
@@ -333,11 +332,11 @@ function Dashboard() {
         <div className="panel-title">
           <h2>Upcoming bookings</h2>
           <Link href="/bookings">
-            View all <ArrowUpRight size={14} />
+            View all bookings <ArrowUpRight size={14} />
           </Link>
         </div>
         {d?.upcoming.length ? (
-          <DataTable data={d.upcoming} resource="bookings" />
+          <DataTable data={d.upcoming} resource="bookings" onView={setSelected} />
         ) : (
           <div className="empty">
             <CalendarDays />
@@ -345,17 +344,21 @@ function Dashboard() {
             <small>Confirmed bookings for today or later (IST) will appear here.</small>
           </div>
         )}
-        {!d?.upcoming.length && !!d?.recentBookings?.length && <>
-          <div className="panel-title"><h3>Recent booking attempts</h3><span>Latest records, including expired and unpaid bookings</span></div>
-          <DataTable data={d.recentBookings} resource="bookings" />
-        </>}
       </div>
+      {!!d?.recentBookings?.length && <div className="chart-panel">
+        <div className="panel-title"><h2>Latest bookings</h2></div>
+        <p className="summary-caption">Select a booking number to view the guest details and attendance.</p>
+        <DataTable data={d.recentBookings} resource="bookings" onView={setSelected} />
+      </div>}
+      {selectedBooking && <RecordDetail key={selectedBooking._id} record={selectedBooking} resource="bookings" role={role} onClose={() => setSelected(null)} />}
     </>
   );
 }
 function Resource({ resource, role }: { resource: string; role: string }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState("");
+  const [attendance, setAttendance] = useState("");
   const [editing, setEditing] = useState<any>(null);
   const [selected, setSelected] = useState<any>(null);
   const [json, setJson] = useState("");
@@ -367,10 +370,14 @@ function Resource({ resource, role }: { resource: string; role: string }) {
   useModalFocus(!!editing || !!removing, () => { if (!busy) { setEditing(null); setRemoving(null); } });
   const client = useQueryClient();
   const q = useQuery({
-    queryKey: [resource, page, search],
+    queryKey: [resource, page, search, period, attendance],
+    refetchInterval: resource === "bookings" ? 30_000 : false,
     queryFn: () =>
       request(
-        `/admin/${resource}?page=${page}&search=${encodeURIComponent(search)}`,
+        `/admin/${resource}?${new URLSearchParams({
+          page: String(page), search: search.trim(),
+          ...(period ? { period } : {}), ...(attendance ? { attendance } : {}),
+        })}`,
       ),
   });
   const editable =
@@ -450,6 +457,27 @@ function Resource({ resource, role }: { resource: string; role: string }) {
   return (
     <div className="chart-panel">
       <p className="resource-help">{resourceHelp[resource]}</p>
+      {resource === "bookings" && (
+        <div className="booking-filters">
+          <label>Session date
+            <select value={period} onChange={e => { setPeriod(e.target.value); setPage(1); }}>
+              <option value="">All dates</option>
+              <option value="today">Today</option>
+              <option value="past">Past sessions</option>
+              <option value="upcoming">Upcoming sessions</option>
+            </select>
+          </label>
+          <label>Attendance
+            <select value={attendance} onChange={e => { setAttendance(e.target.value); setPage(1); }}>
+              <option value="">All attendance records</option>
+              <option value="pending">Pending</option>
+              <option value="checked_in">Checked In</option>
+              <option value="played">Played</option>
+            </select>
+          </label>
+          {(period || attendance || search) && <button onClick={() => { setPeriod(""); setAttendance(""); setSearch(""); setPage(1); }}>Clear filters</button>}
+        </div>
+      )}
       {notice && <p className="success" role="status">{notice}</p>}
       <div className="resource-toolbar">
         <label>
@@ -461,7 +489,7 @@ function Resource({ resource, role }: { resource: string; role: string }) {
               setPage(1);
             }}
             placeholder={
-              resource === "bookings" ? "Search booking or guest" : "Search records"
+              resource === "bookings" ? "Search booking number, name or mobile" : "Search records"
             }
             aria-label="Search records"
           />
@@ -490,12 +518,14 @@ function Resource({ resource, role }: { resource: string; role: string }) {
         <p className="empty">Loading records…</p>
       ) : q.isError ? (
         <p className="empty error">{q.error.message}</p>
+      ) : resource === "bookings" && !q.data?.data?.length ? (
+        <p className="empty">{period || attendance || search ? "No bookings match these filters." : "New bookings will appear here automatically."}</p>
       ) : (
         <DataTable
           resource={resource}
           data={q.data?.data ?? []}
           onEdit={editable && !["bookings", "payments"].includes(resource) ? edit : undefined}
-          onView={!["bookings", "payments"].includes(resource) ? setSelected : undefined}
+          onView={resource !== "payments" ? setSelected : undefined}
           onRemove={editable && ['activities', 'customers', 'content'].includes(resource) ? row => { setRemoving(row); setError(''); } : undefined}
         />
       )}
@@ -522,8 +552,9 @@ function Resource({ resource, role }: { resource: string; role: string }) {
       </div>
       {selected && (
         <RecordDetail
+          key={selected._id}
           resource={resource}
-          record={selected}
+          record={q.data?.data?.find((row: any) => row._id === selected._id) ?? selected}
           role={role}
           onClose={() => setSelected(null)}
         />
@@ -585,13 +616,13 @@ function DataTable({
       ? [
           "bookingNumber",
           "guestDetails",
-          "activities",
           "date",
-          "participantCount",
-          "totalAmount",
+          "checkInStatus",
           "bookingStatus",
           "paymentStatus",
-          "checkInStatus",
+          "activities",
+          "participantCount",
+          "totalAmount",
         ]
       : resource === "activities"
         ? ["name", "basePrice", "durationMinutes", "shotCount", "isActive"]
@@ -614,11 +645,13 @@ function DataTable({
                   .slice(0, 6);
   const columns: ColumnDef<any>[] = keys.map((key) => ({
     accessorKey: key,
-    header: ({ bookingEnabled: 'Bookings', bookingComingSoon: 'Coming soon', closedWeekdays: 'Booking open days' } as Record<string, string>)[key] ?? (resource === 'activities' ? ({ name: 'Title', basePrice: 'Price (INR)' } as Record<string, string>)[key] : undefined) ?? ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
+    header: ({ bookingEnabled: 'Bookings', bookingComingSoon: 'Coming soon', closedWeekdays: 'Booking open days', checkInStatus: 'Attendance' } as Record<string, string>)[key] ?? (resource === 'activities' ? ({ name: 'Title', basePrice: 'Price (INR)' } as Record<string, string>)[key] : undefined) ?? ({ activities: 'Selected guns', participantCount: 'Participants', totalAmount: resource === 'customers' ? 'Latest final amount' : 'Final amount', bookingCount: 'Bookings' } as Record<string, string>)[key] ?? key
       .replace(/([A-Z])/g, " $1")
       .replace(/^./, (c) => c.toUpperCase()),
     cell: (info) => {
       const v = info.getValue();
+      if (key === "bookingNumber" && onView) return <button className="booking-open" onClick={() => onView(info.row.original)} aria-label={`Open booking ${v}`}>{String(v)}</button>;
+      if (key === "checkInStatus") return <span className="badge" data-attendance={String(v ?? "pending")}>{attendanceLabel(v)}</span>;
       if (resource === 'customers' && info.row.original.bookingStatus === 'no_booking' && ['participantCount', 'totalAmount'].includes(key)) return '—';
       if (key === "bookingEnabled") return <span className="badge">{v === false ? "Closed" : "Open"}</span>;
       if (key === "closedWeekdays") return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].filter((_, index) => !(v as number[] ?? []).includes(index)).join(", ") || "No open days";
@@ -645,7 +678,7 @@ function DataTable({
       return displayValue(v);
     },
   }));
-  if (!["bookings", "payments"].includes(resource) && (onEdit || onView || onRemove))
+  if (resource !== "bookings" && (onEdit || onView || onRemove))
     columns.push({
       id: "actions",
       header: "Actions",
@@ -669,8 +702,31 @@ function DataTable({
         <p>No records yet. New activity will appear here.</p>
       </div>
     );
+  const showBookingCards = resource === "bookings" && onView;
   return (
-    <div className="table-scroll" role="region" aria-label={`${resource} table, scroll horizontally for more columns`} tabIndex={0}>
+    <>
+    {showBookingCards && (
+      <ul className="mobile-booking-list" aria-label="Bookings">
+        {data.map(booking => (
+          <li key={booking._id}>
+            <div className="mobile-booking-heading">
+              <strong>{booking.guestDetails?.fullName || "Guest name unavailable"}</strong>
+              <span className="badge" data-attendance={booking.checkInStatus ?? "pending"}>
+                {attendanceLabel(booking.checkInStatus)}
+              </span>
+            </div>
+            <dl>
+              {booking.guestDetails?.phone && <div><dt>Mobile</dt><dd>{booking.guestDetails.phone}</dd></div>}
+              <div><dt>Session</dt><dd>{displayValue(booking.slotId?.start ?? booking.date)}</dd></div>
+              <div><dt>Booking</dt><dd>{displayValue(booking.bookingStatus).replaceAll("_", " ")}</dd></div>
+              <div><dt>Payment</dt><dd>{displayValue(booking.paymentStatus).replaceAll("_", " ")}</dd></div>
+            </dl>
+            <button className="booking-open" onClick={() => onView(booking)} aria-label={`Open booking ${booking.bookingNumber}`}>Open {booking.bookingNumber}</button>
+          </li>
+        ))}
+      </ul>
+    )}
+    <div className={showBookingCards ? "table-scroll booking-desktop-table" : "table-scroll"} role="region" aria-label={`${resource} table, scroll horizontally for more columns`} tabIndex={0}>
       <table>
         <thead>
           {table.getHeaderGroups().map((g) => (
@@ -696,48 +752,6 @@ function DataTable({
         </tbody>
       </table>
     </div>
-  );
-}
-function CheckIn({ role }: { role: string }) {
-  const [result, setResult] = useState("");
-  const [error, setError] = useState("");
-  if (!['superadmin', 'manager', 'staff'].includes(role)) return <div className="chart-panel"><h2>Ticket check-in</h2><p>Your role can view this workspace. Check-in requires staff, manager or superadmin access.</p></div>;
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    setResult("");
-    try {
-      await request("/admin/check-in", {
-        method: "POST",
-        body: JSON.stringify({
-          token: new FormData(e.currentTarget).get("token"),
-        }),
-      });
-      setResult("Ticket verified. Guest checked in successfully.");
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  return (
-    <form className="chart-panel check-in" onSubmit={submit}>
-      <ScanLine size={45} />
-      <h2>Ready to welcome your next guest?</h2>
-      <p>Enter the secure token decoded from the guest’s ticket QR code.</p>
-      <label>
-        Ticket verification token
-        <input
-          name="token"
-          minLength={64}
-          maxLength={64}
-          required
-          placeholder="Paste the 64-character ticket token"
-        />
-      </label>
-      <button className="gold">
-        Verify & check in <ShieldCheck size={16} />
-      </button>
-      {result && <p className="success">{result}</p>}
-      {error && <p className="error">{error}</p>}
-    </form>
+    </>
   );
 }

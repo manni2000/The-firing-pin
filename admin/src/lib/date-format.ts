@@ -1,6 +1,12 @@
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
 const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
+export function attendanceLabel(status: unknown): string {
+  if (status === "checked_in") return "Checked In";
+  if (status === "played") return "Played";
+  return "Pending";
+}
+
 // Format display values only; API payloads and date inputs keep their original values.
 export function displayDate(value: unknown): unknown {
   if (typeof value !== 'string' || (!dateOnly.test(value) && !timestamp.test(value))) return value;

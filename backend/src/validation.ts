@@ -42,6 +42,9 @@ export const holdSchema = z.object({
   marketingConsent: z.boolean().default(false),
   requestKey: z.uuid(),
 });
+export const onlineHoldSchema = holdSchema.extend({
+  confirmsMinimumAge: z.boolean().optional(),
+});
 export const settingsSchema = z
   .object({
     openHour: z.number().int().min(0).max(23),

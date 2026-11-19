@@ -1,4 +1,4 @@
-import { activityOffer } from "./services/activity-offers.js";
+import { activityOffer, allowsPlayersUnder12 } from "./services/activity-offers.js";
 import express from "express";
 import type { RequestHandler } from "express";
 import cors from "cors";
@@ -30,6 +30,7 @@ import {
 import {
   activitySchema,
   holdSchema,
+  onlineHoldSchema,
   dateSchema,
   oid,
   settingsSchema,
@@ -50,7 +51,7 @@ import {
 } from "./services/core.js";
 import { PayU, payuResponseValid } from "./services/payu.js";
 import { provider, paymentsEnabled } from "./services/payment.js";
-import { checkIn } from "./services/checkin.js";
+import { addAttendanceHistory, checkIn, markPlayed } from "./services/checkin.js";
 import { openapi } from "./openapi.js";
 import {
   cancelBooking,
@@ -185,7 +186,7 @@ api.get("/health", (_req, res) =>
 api.get("/activities", async (_req, res) =>
   res.json({
     data: (await Activity.find({ isActive: true }).select('-image -imageAlt').sort({ sortOrder: 1 }))
-      .map((activity) => ({ ...activity.toObject(), ...activityOffer(activity.get("slug")) })),
+      .map((activity) => ({ ...activity.toObject(), ...activityOffer(activity.get("slug")), allowsPlayersUnder12: allowsPlayersUnder12(activity.get("slug")) })),
   }),
 );
 api.get("/activities/:id", async (req, res) => {
@@ -194,7 +195,7 @@ api.get("/activities/:id", async (req, res) => {
     isActive: true,
   }).select('-image -imageAlt');
   if (!a) throw new ApiError(404, "Activity not found");
-  res.json({ data: { ...a.toObject(), ...activityOffer(a.get("slug")) } });
+  res.json({ data: { ...a.toObject(), ...activityOffer(a.get("slug")), allowsPlayersUnder12: allowsPlayersUnder12(a.get("slug")) } });
 });
 api.get("/venues", async (_req, res) => res.json({ data: await Venue.find().select('-images') }));
 api.get("/venues/:slug", async (req, res) =>
@@ -242,11 +243,11 @@ api.post("/availability/quote", async (req, res) => {
 api.post("/bookings/hold", requireAuth, async (req, res) =>
   res
     .status(201)
-    .json({ data: await createHold(holdSchema.parse(req.body), req.user?.id) }),
+    .json({ data: await createHold(onlineHoldSchema.parse(req.body), req.user?.id) }),
 );
 async function authorizedBooking(req: any) {
   const b = await Booking.findById(oid.parse(req.params.id))
-    .select("+accessHash")
+    .select("+accessHash -checkedInBy -playedBy")
     .populate("slotId");
   if (!b) throw new ApiError(404, "Booking not found");
   const access = String(req.headers["x-booking-token"] ?? "");
@@ -263,6 +264,7 @@ async function authorizedBooking(req: any) {
 api.get("/bookings/my", requireAuth, async (req, res) =>
   res.json({
     data: await Booking.find({ userId: req.user!.id })
+      .select("-checkedInBy -playedBy")
       .populate("slotId")
       .sort({ createdAt: -1 }),
   }),
@@ -484,16 +486,17 @@ admin.get("/dashboard", async (_req, res) => {
       { $sort: { _id: 1 } },
     ]),
     Booking.find(upcomingFilter)
-      .populate("slotId")
+      .populate("slotId", "start end")
       .sort({ date: 1, 'slotId': 1 })
-      .limit(6),
+      .limit(6).lean(),
     Booking.countDocuments(upcomingFilter),
-    Booking.find().sort({ createdAt: -1 }).limit(6),
+    Booking.find().populate("slotId", "start end").sort({ createdAt: -1, _id: -1 }).limit(6).lean(),
     Booking.countDocuments({ bookingStatus: 'expired' }),
     Booking.countDocuments({ bookingStatus: { $in: ['hold', 'payment_review'] } }),
   ]);
   const recentCustomers = await withCustomerSummaries(await User.find({ role: 'customer' })
     .select('fullName email phone isActive createdAt').sort({ createdAt: -1 }).limit(6).lean());
+  await addAttendanceHistory([...upcoming, ...recentBookings]);
   res.json({ data: { bookings, customers, revenue, upcoming, upcomingCount, recentBookings, expiredCount, pendingCount, recentCustomers } });
 });
 const resources: Record<string, mongoose.Model<any>> = {
@@ -579,43 +582,61 @@ admin.get("/:resource", async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1),
     limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
   const filter: any = req.params.resource === "legal" ? { kind: "legal" } : {};
+  if (req.params.resource === "bookings") {
+    const { period, attendance } = z.object({
+      period: z.enum(["today", "past", "upcoming"]).optional(),
+      attendance: z.enum(["pending", "checked_in", "played"]).optional(),
+    }).parse(req.query);
+    const venueDate = today();
+    if (period === "today") filter.date = venueDate;
+    if (period === "past") filter.date = { $lt: venueDate };
+    if (period === "upcoming") filter.date = { $gt: venueDate };
+    if (attendance) filter.checkInStatus = attendance === "pending" ? { $in: ["pending", null] } : attendance;
+  }
   if (req.params.resource === 'content') filter.kind = { $ne: 'legal' };
   if (req.params.resource === "customers") filter.role = "customer";
-  if (req.query.search) {
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search) {
     const searchFields: Record<string, string[]> = {
-      bookings: ['bookingNumber', 'guestDetails.fullName', 'guestDetails.email'],
+      bookings: ['bookingNumber', 'guestDetails.fullName', 'guestDetails.phone', 'guestDetails.email'],
       customers: ['fullName', 'email', 'phone'], activities: ['name', 'slug', 'category'],
       payments: ['providerPaymentId', 'providerOrderId', 'provider', 'status'], refunds: ['reason', 'status'],
       content: ['title', 'slug'], legal: ['title', 'slug'], 'audit-logs': ['action', 'resourceType'], settings: ['name', 'address'],
     };
     const match = {
-      $regex: String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
       $options: "i",
     };
     if (searchFields[String(req.params.resource)]) filter.$or = searchFields[String(req.params.resource)].map(field => ({ [field]: match }));
+    if (req.params.resource === "bookings" && /^\+?[\d\s()-]+$/.test(search)) {
+      const digits = search.replace(/\D/g, "");
+      if (digits.length >= 4) filter.$or.push({ "guestDetails.phone": { $regex: digits.replace(/^91(?=\d{10}$)/, "") } });
+    }
   }
   const records = await model
       .find(filter)
       .populate(req.params.resource === 'refunds' ? { path: 'paymentId', select: 'provider providerPaymentId amount' } : [])
+      .populate(req.params.resource === 'bookings' ? { path: 'slotId', select: 'start end' } : [])
       .select('-image -imageAlt -images -guestCheckout')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit).lean();
+  if (req.params.resource === "bookings") await addAttendanceHistory(records);
   res.json({
     data: req.params.resource === 'customers' ? await withCustomerSummaries(records) : records,
     meta: { page, limit, total: await model.countDocuments(filter) },
   });
 });
-admin.post(
-  "/check-in",
-  roles("superadmin", "manager", "staff"),
-  async (req, res) => {
-    const { token } = z
-      .object({ token: z.string().length(64) })
-      .parse(req.body);
-    res.json({ data: await checkIn(token, req.user!.id) });
-  },
-);
+admin.post("/bookings/:id/check-in", roles("superadmin", "manager", "staff"), async (req, res) => {
+  const staff = await User.findById(req.user!.id).select('fullName');
+  const booking = await checkIn(oid.parse(req.params.id), req.user!.id);
+  res.json({ data: { ...booking.toObject(), checkedInByName: staff?.get("fullName") } });
+});
+admin.post("/bookings/:id/mark-played", roles("superadmin", "manager", "staff"), async (req, res) => {
+  const staff = await User.findById(req.user!.id).select('fullName');
+  const booking = await markPlayed(oid.parse(req.params.id), req.user!.id);
+  res.json({ data: { ...booking.toObject(), playedByName: staff?.get("fullName") } });
+});
 const contentSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(2),
