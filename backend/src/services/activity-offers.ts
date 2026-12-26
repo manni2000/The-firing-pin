@@ -4,9 +4,8 @@ export function allowsPlayersUnder12(slug: string) {
   return slug === "gel-blaster-rifle" || slug === "vector-gel";
 }
 
-// Apply the same public offer to listings and server-calculated quotes.
+// Catalogue fields override older MongoDB values. Keep database-only fields
+// such as capacity and any shot count the catalogue doesn't specify.
 export function activityOffer(slug: string) {
-  const activity = activityCatalogue.find((item) => item.slug === slug);
-  if (!activity || !("originalPrice" in activity)) return undefined;
-  return { basePrice: activity.basePrice, originalPrice: activity.originalPrice };
+  return activityCatalogue.find((item) => item.slug === slug);
 }

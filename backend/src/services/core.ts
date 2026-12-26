@@ -121,13 +121,14 @@ export async function slotsFor(date: string) {
 export async function calendarFor(month: string) {
   const range = { $gte: month + "-01", $lte: month + "-31" };
   const now = new Date();
-  const [configuration, slots, expired, minimum] = await Promise.all([
+  const [configuration, slots, expired, activeActivities] = await Promise.all([
     settings(),
     Slot.find({ date: range }).select("date start end reserved reservedBookings blocked").lean(),
     Booking.find({ date: range, bookingStatus: "hold", holdExpiresAt: { $lte: now } }).select("slotId participantCount bookingCapacityCounted").lean(),
-    Activity.findOne({ isActive: true }).sort({ basePrice: 1 }).select("basePrice"),
+    Activity.find({ isActive: true }).select("slug basePrice"),
   ]);
-  return buildCalendar(month, configuration.toObject() as any, slots as any, expired as any, minimum?.get("basePrice") ?? null, now);
+  const prices = activeActivities.map(a => activityOffer(a.get("slug"))?.basePrice ?? a.get("basePrice"));
+  return buildCalendar(month, configuration.toObject() as any, slots as any, expired as any, prices.length ? Math.min(...prices) : null, now);
 }
 export async function quote(
   items: Array<{ activityId: string; quantity: number }>,
@@ -146,6 +147,7 @@ export async function quote(
     const a = await Activity.findOne({ _id: i.activityId, isActive: true });
     if (!a) throw new ApiError(409, "Activity is unavailable");
     const slug = a.get("slug");
+    const offer = activityOffer(slug);
     requiresMinimumAgeConfirmation ||= !allowsPlayersUnder12(slug);
     if (i.quantity > a.get("equipmentCapacity"))
       throw new ApiError(
@@ -154,8 +156,8 @@ export async function quote(
       );
     activities.push({
       activityId: a.id,
-      name: a.get("name"),
-      price: activityOffer(slug)?.basePrice ?? (weekend
+      name: offer?.name ?? a.get("name"),
+      price: offer?.basePrice ?? (weekend
         ? (a.get("weekendPrice") ?? a.get("basePrice"))
         : a.get("basePrice")),
       quantity: i.quantity,

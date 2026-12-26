@@ -78,7 +78,7 @@ try {
     } finally {
       await client.close();
     }
-    launch(backend, ["--import", "tsx", "src/server.ts"], {
+    launch(backend, ["--watch", "--import", "tsx", "src/server.ts"], {
       ...process.env,
       NODE_ENV: "development",
       MONGODB_URI: database.getUri("firing-pin"),
