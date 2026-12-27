@@ -1,6 +1,6 @@
 export const formDefaults: Record<string, Record<string, any>> = {
   bookings: { fullName: '', phone: '', instructions: '' },
-  activities: { name: '', slug: '', description: '', basePrice: 200, weekendPrice: '', durationMinutes: 60, shotCount: '', minAge: 18, maxParticipants: 6, equipmentCapacity: 12, category: 'Precision', isActive: false, sortOrder: 0 },
+  activities: { name: '', slug: '', description: '', basePrice: 200, weekendPrice: '', originalPrice: '', durationMinutes: 60, shotCount: '', minAge: 18, maxParticipants: 6, equipmentCapacity: 12, category: 'Precision', isActive: false, sortOrder: 0 },
   customers: { fullName: '', phone: '', isActive: true },
   content: { slug: '', title: '', body: '', kind: 'page' },
   legal: { slug: '', title: '', body: '', kind: 'legal', effectiveDate: '' },

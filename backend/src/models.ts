@@ -39,6 +39,7 @@ export const Activity = make("Activity", {
   description: String,
   basePrice: money,
   weekendPrice: { type: Number, min: 0 },
+  originalPrice: { type: Number, min: 0 },
   durationMinutes: { type: Number, min: 1, default: 30 },
   shotCount: { type: Number, min: 1 },
   minAge: { type: Number, min: 0, default: 18 },

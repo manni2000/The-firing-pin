@@ -402,7 +402,7 @@ function Resource({ resource, role }: { resource: string; role: string }) {
     setError('');
     try {
       const data = JSON.parse(json);
-      for (const key of ['weekendPrice', 'shotCount', 'effectiveDate']) if (data[key] === '') data[key] = null;
+      for (const key of ['weekendPrice', 'originalPrice', 'shotCount', 'effectiveDate']) if (data[key] === '') data[key] = null;
       const saved = await request(
         "/admin/" + resource + (editing._id ? "/" + editing._id : ""),
         { method: editing._id ? "PUT" : "POST", body: JSON.stringify(data) },

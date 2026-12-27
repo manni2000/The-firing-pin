@@ -1,4 +1,4 @@
-import { activityOffer, allowsPlayersUnder12 } from "./activity-offers.js";
+import { allowsPlayersUnder12 } from "./activity-offers.js";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
@@ -125,9 +125,9 @@ export async function calendarFor(month: string) {
     settings(),
     Slot.find({ date: range }).select("date start end reserved reservedBookings blocked").lean(),
     Booking.find({ date: range, bookingStatus: "hold", holdExpiresAt: { $lte: now } }).select("slotId participantCount bookingCapacityCounted").lean(),
-    Activity.find({ isActive: true }).select("slug basePrice"),
+    Activity.find({ isActive: true }).select("basePrice"),
   ]);
-  const prices = activeActivities.map(a => activityOffer(a.get("slug"))?.basePrice ?? a.get("basePrice"));
+  const prices = activeActivities.map(a => a.get("basePrice"));
   return buildCalendar(month, configuration.toObject() as any, slots as any, expired as any, prices.length ? Math.min(...prices) : null, now);
 }
 export async function quote(
@@ -147,7 +147,6 @@ export async function quote(
     const a = await Activity.findOne({ _id: i.activityId, isActive: true });
     if (!a) throw new ApiError(409, "Activity is unavailable");
     const slug = a.get("slug");
-    const offer = activityOffer(slug);
     requiresMinimumAgeConfirmation ||= !allowsPlayersUnder12(slug);
     if (i.quantity > a.get("equipmentCapacity"))
       throw new ApiError(
@@ -156,10 +155,10 @@ export async function quote(
       );
     activities.push({
       activityId: a.id,
-      name: offer?.name ?? a.get("name"),
-      price: offer?.basePrice ?? (weekend
+      name: a.get("name"),
+      price: weekend
         ? (a.get("weekendPrice") ?? a.get("basePrice"))
-        : a.get("basePrice")),
+        : a.get("basePrice"),
       quantity: i.quantity,
       equipmentCapacity: a.get("equipmentCapacity"),
     });

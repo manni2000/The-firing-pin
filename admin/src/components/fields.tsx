@@ -15,9 +15,9 @@ export function Fields({
   if (resource === "schedule") return <ScheduleFields value={value} onChange={onChange} />;
   const data = JSON.parse(value);
   const isNumeric = (key: string) =>
-    typeof formDefaults[resource ?? '']?.[key] === 'number' || ['weekendPrice', 'shotCount'].includes(key);
+    typeof formDefaults[resource ?? '']?.[key] === 'number' || ['weekendPrice', 'originalPrice', 'shotCount'].includes(key);
   const fieldLabel = (key: string) => resource === 'activities'
-    ? ({ name: 'Title', basePrice: 'Price (INR per person)', weekendPrice: 'Weekend price (INR, optional)' }[key] ?? label(key))
+    ? ({ name: 'Title', basePrice: 'Price (INR per person)', weekendPrice: 'Weekend price (INR, optional)', originalPrice: 'Original price shown crossed out (INR, optional)' }[key] ?? label(key))
     : label(key);
   const change = (key: string, v: unknown) =>
     onChange(JSON.stringify({ ...data, [key]: v }, null, 2));
@@ -78,7 +78,7 @@ export function Fields({
             <input
               type={isNumeric(key) ? 'number' : key === 'email' ? 'email' : key === 'effectiveDate' ? 'date' : key === 'mapUrl' ? 'url' : key === 'phone' || key === 'contact' ? 'tel' : 'text'}
               required={['name', 'slug', 'fullName', 'title', 'body', 'basePrice', 'email', 'phone'].includes(key) && !(resource === 'settings' && key === 'email')}
-              min={isNumeric(key) ? (['basePrice', 'weekendPrice', 'shotCount', 'durationMinutes', 'capacity', 'equipmentCapacity', 'maxParticipants', 'horizon', 'holdMinutes'].includes(key) ? 1 : 0) : undefined}
+              min={isNumeric(key) ? (['basePrice', 'weekendPrice', 'originalPrice', 'shotCount', 'durationMinutes', 'capacity', 'equipmentCapacity', 'maxParticipants', 'horizon', 'holdMinutes'].includes(key) ? 1 : 0) : undefined}
               step={key === "taxRate" ? "0.01" : 1}
               value={String(v ?? "")}
               onChange={(e) =>

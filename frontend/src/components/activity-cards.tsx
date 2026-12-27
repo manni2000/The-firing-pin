@@ -4,7 +4,6 @@ import { Clock, Target } from "lucide-react";
 import { api, money, type Activity } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { activityImage } from "@/lib/media";
-import { activityCatalogue } from "@/lib/activity-catalogue";
 export function ActivityCards({ limit, aboveFold = false }: { limit?: number; aboveFold?: boolean }) {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["activities"],
@@ -16,13 +15,7 @@ export function ActivityCards({ limit, aboveFold = false }: { limit?: number; ab
   return (
     <>
         <div className="experience-grid">
-          {data.slice(0, limit).map((activity, i) => {
-            const catalogueItem = activityCatalogue.find((item) => item.slug === activity.slug);
-            const originalPrice = activity.originalPrice ?? (
-              catalogueItem && "originalPrice" in catalogueItem ? catalogueItem.originalPrice : undefined
-            );
-            const a = { ...activity, originalPrice };
-            return (
+          {data.slice(0, limit).map((a, i) => (
             <article className="experience-card" key={a.slug}>
               <div className="card-image">
                 <Image
@@ -76,8 +69,7 @@ export function ActivityCards({ limit, aboveFold = false }: { limit?: number; ab
                 </div>
               </div>
             </article>
-          );
-          })}
+          ))}
 
         </div>
     </>

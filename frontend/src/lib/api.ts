@@ -90,7 +90,7 @@ export type Activity = {
   slug: string;
   description: string;
   basePrice: number;
-  originalPrice?: number;
+  originalPrice?: number | null;
   durationMinutes: number;
   shotCount?: number;
   minAge: number;

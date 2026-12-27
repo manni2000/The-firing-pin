@@ -14,6 +14,7 @@ export const activitySchema = z.object({
   description: z.string().max(1000),
   basePrice: z.number().int().min(1).max(1000000),
   weekendPrice: z.number().int().min(1).nullable().optional(),
+  originalPrice: z.number().int().min(1).max(1000000).nullable().optional(),
   durationMinutes: z.number().int().min(1).max(240),
   shotCount: z.number().int().min(1).nullable().optional(),
   minAge: z.number().int().min(0).max(99),
